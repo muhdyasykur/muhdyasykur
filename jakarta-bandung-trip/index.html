@@ -378,16 +378,18 @@ function lsGet(k,fb){try{const v=store.getItem(k);return v?JSON.parse(v):fb}catc
 function lsSet(k,v){try{store.setItem(k,JSON.stringify(v))}catch(e){}}
 function mergeCfg(x){const o=JSON.parse(JSON.stringify(DEF));if(x&&typeof x==='object'){for(const k in x){if(k==='v'||k==='done')o[k]=Object.assign({},o[k],x[k]);else o[k]=x[k]}}return o}
 const local=lsGet('jbj-state',null);
-if(local){S.cfg=mergeCfg(local.cfg);S.ledger=local.ledger||[];S.quotes=local.quotes||[];S.crew=local.crew||{}}
+S._ts=0;
+if(local){S.cfg=mergeCfg(local.cfg);S.ledger=local.ledger||[];S.quotes=local.quotes||[];S.crew=local.crew||{};S._ts=local._ts||0}
 UI.pack=lsGet('jbj-pack',{});
 const ME='';let ADMIN=false;
+let STANDALONE=false;
 /* PIN lock: owner sign-in proves who you are, the PIN stops someone using your signed-in device. Stored as a salted PBKDF2 hash. */
 let OWNER=false,UNLOCKED=false,PINREC=null,PIN_REF=null,idleT=null,fails=0,lockUntil=0;
 const PIN_GEN='1';
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 async function hashPin(pin,saltB64){const salt=Uint8Array.from(atob(saltB64),c=>c.charCodeAt(0));const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},k,256))}
 const newSalt=()=>b64(crypto.getRandomValues(new Uint8Array(16)));
-function persist(){if(!DB)lsSet('jbj-state',{cfg:S.cfg,ledger:S.ledger,quotes:S.quotes,crew:S.crew})}
+function persist(){if(!DB){S._ts=Date.now();lsSet('jbj-state',{cfg:S.cfg,ledger:S.ledger,quotes:S.quotes,crew:S.crew,_ts:S._ts})}}
 
 /* ================= HELPERS ================= */
 const $=s=>document.querySelector(s);
@@ -630,13 +632,13 @@ VIEWS.admin=()=>{
  let gate='';
  if(!OWNER)gate='<div class="card"><div class="eyebrow">Locked</div><h3>Admin area</h3><p class="muted" style="margin:6px 0 12px">Only Yasykur, the owner of this page, can edit. Sign in to claude.ai with the owner account and open the page from there. Then enter your PIN to unlock.</p><a class="btn" href="https://claude.ai/artifact/GnigHwsWxzZVpCwkfLCC5V" target="_blank" rel="noopener">Open in claude.ai to sign in</a></div>';
  else if(!PINREC)gate='<div class="card"><div class="eyebrow">First time</div><h3>Create your admin PIN</h3><p class="muted small" style="margin:4px 0 10px">4 to 8 digits. You enter it each time you open the page. Do not reuse a bank PIN.</p><form class="f" data-form="pinset" style="max-width:420px">'+pinIn('pn-a','New PIN')+pinIn('pn-b','Repeat PIN')+'<div class="wide"><button class="btn" type="submit">Save PIN and unlock</button></div></form></div>';
- else if(!UNLOCKED)gate='<div class="card" style="max-width:480px"><div class="eyebrow">Locked</div><h3>Enter admin PIN</h3><p class="muted small" style="margin:4px 0 10px">Hi Yasykur. Editing stays off until you unlock. Five wrong tries lock it for a minute.</p><form class="f" data-form="pinenter">'+pinIn('pn-in','PIN')+'<div><button class="btn" type="submit">Unlock</button></div></form><p class="small muted" style="margin-top:10px">Forgot the PIN? Ask Claude in your coding session to reset it.</p></div>';
+ else if(!UNLOCKED)gate='<div class="card" style="max-width:480px"><div class="eyebrow">Locked</div><h3>Enter admin PIN</h3><p class="muted small" style="margin:4px 0 10px">Hi Yasykur. Editing stays off until you unlock. Five wrong tries lock it for a minute.</p><form class="f" data-form="pinenter">'+pinIn('pn-in','PIN')+'<div><button class="btn" type="submit">Unlock</button></div></form><p class="small muted" style="margin-top:10px">'+(STANDALONE?'Forgot the PIN? Open data.json, change the pin value to null, and deploy again. Then clear this site\u2019s data in your browser.':'Forgot the PIN? Ask Claude in your coding session to reset it.')+'</p></div>';
  if(!ADMIN)return '<div class="stack">'+sectionHead('Admin','Control room')+gate+'</div>';
  const panel='<div class="stack">'+
  '<div class="card"><div class="eyebrow" style="color:var(--ok)">Unlocked</div><h3>Welcome, Yasykur</h3><p class="muted">You are the admin. Everyone else sees this page as view only. Your changes reach their screens within seconds. It locks again after 5 minutes of no activity.</p><p style="margin-top:12px"><button class="btn sm ind" data-act="lock">Lock now</button></p></div>'+
  '<div class="grid g4"><div class="card stat t"><b>'+rm(mo.inn)+'</b><span>Collected</span></div><div class="card stat k"><b>'+rm(mo.out)+'</b><span>Spent</span></div><div class="card stat s"><b>'+nQ+'</b><span>Fares posted</span></div><div class="card stat i"><b>'+booked+' / 7</b><span>Flights booked</span></div></div>'+
  '<div class="card"><h3>Quick actions</h3><div class="chips" style="margin-top:10px"><a class="btn sm" href="#money">Record a payment</a><a class="btn sm" href="#flights">Add a fare</a><a class="btn sm ind" href="#flights">Booking status</a><a class="btn sm ind" href="#budget">Edit budget</a><a class="btn sm ghost" href="#prep">Tick milestones</a></div></div>'+
- '<div class="card"><h3>Share checklist</h3><div class="checkrow"><div>1. Click Share on claude.ai</div></div><div class="checkrow"><div>2. Invite the six members as <b>Viewers</b></div></div><div class="checkrow"><div>3. Do not make anyone a Contributor or Editor</div></div></div>'+
+ (STANDALONE?'<div class="card"><h3>Publish your changes to the group</h3><p class="muted small" style="margin:4px 0 10px">Edits you make are saved in this browser only. When you are done, download the data file and upload it to Netlify so members see the update.</p><button class="btn" data-act="dl">Download data.json</button><div class="checkrow" style="margin-top:10px"><div>1. Press Download data.json</div></div><div class="checkrow"><div>2. In Netlify open Deploys, then drag your folder with index.html and the new data.json</div></div><div class="checkrow"><div>3. Members refresh and see the new numbers</div></div></div>':'<div class="card"><h3>Share checklist</h3><div class="checkrow"><div>1. Click Share on claude.ai</div></div><div class="checkrow"><div>2. Invite the six members as <b>Viewers</b></div></div><div class="checkrow"><div>3. Do not make anyone a Contributor or Editor</div></div></div>')+
  '<div class="card"><h3>Backup and restore</h3><p class="muted small" style="margin:4px 0 10px">Copy all data ('+nL+' ledger entries, '+nQ+' fares) as text and keep it safe. Restoring adds and overwrites entries, it does not delete.</p><button class="btn sm ind" data-act="export">Copy backup</button>'+
  '<form class="f" data-form="import" style="margin-top:12px"><label class="l wide" for="im-json">Paste a backup to restore<textarea id="im-json" rows="4" placeholder="Paste backup text here"></textarea></label><div class="wide"><button class="btn sm" type="submit">Restore backup</button></div></form></div>'+
  '<div class="card"><h3>Change PIN</h3><form class="f" data-form="pinchg" style="max-width:520px;margin-top:8px">'+pinIn('pc-old','Current PIN')+pinIn('pc-new','New PIN')+'<div class="wide"><button class="btn sm" type="submit">Change PIN</button></div></form></div></div>';
@@ -680,7 +682,7 @@ function saveCrew(id){persist();if(DB)enqueue('crew'+id,()=>DB.doc('crew/'+id).s
 function addDoc(coll,obj){const id=uid();obj.id=id;S[coll].push(obj);persist();if(DB)enqueue(coll+id,()=>DB.collection(coll).doc(id).set(obj));rerender()}
 function delDoc(coll,id){S[coll]=S[coll].filter(x=>x.id!==id);persist();if(DB)enqueue(coll+id,()=>DB.collection(coll).doc(id).delete());rerender()}
 function needMe(v){if(!ADMIN){toast('View only. Yasykur manages this page.');return false}if(!v){toast('Choose a name first.');return false}return true}
-async function savePinRec(rec){if(PIN_REF)await PIN_REF.set(rec);else lsSet('jbj-pin'+PIN_GEN,rec);PINREC=rec}
+async function savePinRec(rec){rec.ts=Date.now();if(PIN_REF)await PIN_REF.set(rec);else lsSet('jbj-pin'+PIN_GEN,rec);PINREC=rec}
 function refreshAdmin(){ADMIN=OWNER&&UNLOCKED;setSync(!!DB);armIdle();render()}
 function armIdle(){clearTimeout(idleT);if(ADMIN)idleT=setTimeout(()=>{UNLOCKED=false;refreshAdmin();toast('Admin locked after 5 minutes idle.')},300000)}
 ['click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(ADMIN)armIdle()}));
@@ -696,6 +698,7 @@ const ACT={
  'toggle-done':el=>{if(!needAdmin()){el.checked=!el.checked;return}S.cfg.done[el.dataset.k]=el.checked;saveCfg();render()},
  'toggle-pack':el=>{UI.pack[el.dataset.i]=el.checked;lsSet('jbj-pack',UI.pack);render()},
  'copy-money':()=>{const m=money();const t='Trip fund update\nCollected: '+rm(m.inn)+' of '+rm(m.k.pot)+'\nSpent: '+rm(m.out)+'\nCash in fund: '+rm(m.cash)+'\nStill to collect: '+rm(Math.max(0,m.k.pot-m.inn))+'\nStill to spend: '+rm(Math.max(0,m.k.grand-m.out))+'\n\n'+MEMBERS.map(x=>x.s+': '+rm(m.paid[x.id]||0)+' / '+rm(m.k.target(x))).join('\n');copyText(t)},
+ 'dl':()=>{if(!needAdmin())return;const o={cfg:S.cfg,ledger:S.ledger,quotes:S.quotes,crew:S.crew,pin:PINREC,_ts:Date.now()};const b=new Blob([JSON.stringify(o,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='data.json';document.body.appendChild(a);a.click();a.remove();toast('data.json downloaded. Upload it to Netlify next to index.html.')},
  'lock':()=>{UNLOCKED=false;refreshAdmin();toast('Admin locked.')},
  'export':()=>{if(needAdmin())copyText(JSON.stringify({cfg:S.cfg,ledger:S.ledger,quotes:S.quotes,crew:S.crew}))},
  'copy-itin':()=>copyText('Jakarta, Bandung, Jogja 6 to 13 Jun 2027\n\n'+DAYS.map(d=>'Day '+d.n+' '+d.date+' - '+d.title+'\n'+d.slots.map(s=>'  '+s.t+'  '+s.h).join('\n')).join('\n\n'))
@@ -732,7 +735,7 @@ const FORMS={
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();FORMS[f.dataset.form]()});
 
 /* ================= STORE ================= */
-function setSync(on){const s=$('#sync');s.className='sync'+(on?' on':'');s.querySelector('span').textContent=ADMIN?(on?'Admin unlocked':'Admin, this device only'):(OWNER?'Locked. Open Admin':'View only')}
+function setSync(on){const s=$('#sync');s.className='sync'+(on?' on':'');s.querySelector('span').textContent=ADMIN?(on?'Admin unlocked':'Admin, edits on this device'):(OWNER&&!STANDALONE?'Locked. Open Admin':'View only')}
 async function initStore(){
  let db=null;
  try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
@@ -746,9 +749,18 @@ async function initStore(){
  db.collection('crew').onSnapshot(s=>{const o={};s.docs.forEach(d=>{o[d.id]=d.data()});S.crew=o;rerender()},err);
  db.doc('cfg/main').onSnapshot(s=>{if(s.exists){S.cfg=mergeCfg(s.data());rerender()}},err);
 }
-render();setSync(false);initStore();
-/* local preview (file or no storage): allow editing only with ?admin */
-if(!(window.claude&&window.claude.use)&&/admin/.test(location.search)){OWNER=true;PINREC=lsGet('jbj-pin'+PIN_GEN,null);setSync(false);render()}
+render();setSync(false);
+async function loadSite(){
+ let j=null;try{const r=await fetch('data.json',{cache:'no-store'});if(r.ok)j=await r.json()}catch(e){}
+ if(j&&typeof j==='object'&&(j._ts||0)>(S._ts||0)){S.cfg=mergeCfg(j.cfg);S.ledger=Array.isArray(j.ledger)?j.ledger:[];S.quotes=Array.isArray(j.quotes)?j.quotes:[];S.crew=(j.crew&&typeof j.crew==='object')?j.crew:{};S._ts=j._ts}
+ const pl=lsGet('jbj-pin'+PIN_GEN,null),pj=j&&j.pin&&j.pin.hash?j.pin:null;
+ PINREC=(pl&&(!pj||(pl.ts||0)>=(pj.ts||0)))?pl:pj;
+ OWNER=true;setSync(false);render();
+}
+setTimeout(()=>{
+ if(window.claude&&window.claude.use){initStore()}
+ else{STANDALONE=true;loadSite()}
+},250);
 </script>
 </body>
 </html>
