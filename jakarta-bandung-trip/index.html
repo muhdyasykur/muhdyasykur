@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jakarta Bandung Jogja 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Direction: a rail-ticket world. Indigo batik night, Whoosh red, ticket stubs with notches, a metro-line route map as the hero.
+   Layout: sticky tab bar over one scrolling column; every section is a ticket or a ledger. */
+:root{
+  --bg:#edf0f6; --surface:#ffffff; --surface2:#f5f7fb; --ink:#111b38; --muted:#5a6684; --line:#d8deeb;
+  --accent:#e1342e; --accent-ink:#ffffff; --indigo:#1d2b66; --indigo-ink:#f3f5ff; --teal:#0c8579; --sun:#f3b30c;
+  --ok:#15804f; --warn:#a96a00; --bad:#c0302a;
+  --f-display:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;
+  --f-body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'DM Mono',ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1126; --surface:#141c38; --surface2:#1a2444; --ink:#e8ecf9; --muted:#97a3c4; --line:#27325b;
+    --accent:#ff5b50; --accent-ink:#1a0805; --indigo:#0f1840; --indigo-ink:#eef1ff; --teal:#3cc4b4; --sun:#f6c43a;
+    --ok:#4cc58b; --warn:#f0b24a; --bad:#ff7b72; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1126; --surface:#141c38; --surface2:#1a2444; --ink:#e8ecf9; --muted:#97a3c4; --line:#27325b;
+  --accent:#ff5b50; --accent-ink:#1a0805; --indigo:#0f1840; --indigo-ink:#eef1ff; --teal:#3cc4b4; --sun:#f6c43a;
+  --ok:#4cc58b; --warn:#f0b24a; --bad:#ff7b72; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+h1,h2,h3,h4{font-family:var(--f-display);margin:0;line-height:1.1;text-wrap:balance}
+p{margin:0}
+a{color:var(--accent);text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.num{font-variant-numeric:tabular-nums}
+
+/* top bar */
+.top{background:var(--indigo);color:var(--indigo-ink);position:sticky;top:0;z-index:20;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:8px;flex-wrap:wrap}
+.brand{font-family:var(--f-display);font-weight:800;font-size:19px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;margin-right:auto}
+.brand i{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--accent);box-shadow:inset 0 0 0 5px var(--indigo),0 0 0 2px var(--accent)}
+.who{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.who select{background:rgba(255,255,255,.12);color:var(--indigo-ink);border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:5px 8px}
+.who select option{color:#111}
+.sync{font-size:12px;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.12);display:flex;gap:6px;align-items:center}
+.sync b{width:8px;height:8px;border-radius:50%;background:var(--sun);display:inline-block}
+.sync.on b{background:#4cd48f}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 16px;max-width:1060px;margin:0 auto}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{color:var(--indigo-ink);opacity:.72;text-decoration:none;padding:9px 14px;font-weight:600;font-size:14px;white-space:nowrap;border-bottom:3px solid transparent}
+.tabs a:hover{opacity:1}
+.tabs a[aria-current="page"]{opacity:1;border-bottom-color:var(--accent)}
+
+main{padding:20px 0 70px;min-height:70vh}
+.stack{display:flex;flex-direction:column;gap:18px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h3{font-size:21px;margin-bottom:6px}
+.sec-h{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 2px}
+.sec-h h2{font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:-.02em}
+.eyebrow{font-family:var(--f-mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+.lead{color:var(--muted);max-width:68ch}
+
+/* hero */
+.hero{background:var(--indigo);color:var(--indigo-ink);border-radius:18px;padding:26px 22px 22px;position:relative;overflow:hidden;
+  background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.09) 1.2px,transparent 0),radial-gradient(circle at 50% 120%,rgba(225,52,46,.45),transparent 55%);background-size:18px 18px,100% 100%}
+.hero h1{font-size:clamp(34px,7.5vw,68px);font-weight:800;letter-spacing:-.035em;max-width:14ch}
+.hero h1 em{font-style:normal;color:var(--sun)}
+.hero .sub{margin-top:10px;opacity:.85;max-width:56ch}
+.count{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.count div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 14px;min-width:78px;text-align:center}
+.count b{display:block;font-family:var(--f-mono);font-size:28px;font-weight:500;line-height:1.1}
+.count span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
+
+/* metro map */
+.metro-box{margin-top:22px;background:var(--surface);color:var(--ink);border-radius:14px;padding:6px 4px 10px;overflow-x:auto}
+.metro{display:flex;min-width:820px;padding:10px 24px 4px}
+.stn{position:relative;flex:1;min-width:120px;padding-top:40px;text-align:left;background:none;border:0;cursor:pointer;color:inherit}
+.stn::before{content:"";position:absolute;top:12px;left:0;width:18px;height:18px;border-radius:50%;background:var(--surface);border:5px solid var(--indigo);z-index:2}
+.stn.hot::before{border-color:var(--accent)}
+.stn::after{content:"";position:absolute;top:19px;left:9px;width:100%;height:4px;background:var(--accent);z-index:1}
+.stn.night::after{background:repeating-linear-gradient(90deg,var(--indigo) 0 8px,transparent 8px 14px)}
+.stn.fly::after{background:repeating-linear-gradient(90deg,var(--teal) 0 3px,transparent 3px 8px)}
+.stn:last-child::after{display:none}
+.stn .seg{position:absolute;top:-2px;left:calc(50% + 8px);font-family:var(--f-mono);font-size:10.5px;color:var(--muted);background:var(--surface);padding:0 5px;white-space:nowrap;z-index:3}
+.stn:last-child .seg{display:none}
+.stn b{display:block;font-family:var(--f-display);font-size:17px;line-height:1.15}
+.stn span.d{font-family:var(--f-mono);font-size:11.5px;color:var(--accent)}
+.stn span.s{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;padding-right:8px}
+.stn:hover b{text-decoration:underline}
+
+/* ticket */
+.ticket{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;display:grid;grid-template-columns:1fr auto;overflow:hidden}
+.ticket .main{padding:16px 18px}
+.ticket .stub{border-left:2px dashed var(--line);padding:16px 16px;min-width:150px;display:flex;flex-direction:column;justify-content:center;gap:4px;background:var(--surface2)}
+.ticket::before,.ticket::after{content:"";position:absolute;right:calc(150px - 9px);width:18px;height:18px;border-radius:50%;background:var(--bg);border:1px solid var(--line);z-index:1}
+.ticket::before{top:-10px}.ticket::after{bottom:-10px}
+.codes{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:800;font-size:34px;letter-spacing:-.02em}
+.codes i{flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--muted) 0 5px,transparent 5px 10px);position:relative;min-width:40px}
+.codes i::after{content:"";position:absolute;right:-2px;top:-4px;border-left:9px solid var(--muted);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.tlabel{font-family:var(--f-mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+@media (max-width:620px){.ticket{grid-template-columns:1fr}.ticket .stub{border-left:0;border-top:2px dashed var(--line)}.ticket::before,.ticket::after{display:none}.codes{font-size:28px}}
+
+/* chips, pills, buttons */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:3px 10px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);color:var(--ink)}
+.chip.ok{background:color-mix(in srgb,var(--ok) 16%,var(--surface));border-color:color-mix(in srgb,var(--ok) 45%,var(--line));color:var(--ok)}
+.chip.warn{background:color-mix(in srgb,var(--sun) 22%,var(--surface));border-color:color-mix(in srgb,var(--sun) 55%,var(--line));color:var(--warn)}
+.chip.red{background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent)}
+.chip.must{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-size:15px}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn.sm{padding:6px 11px;font-size:13px;border-radius:8px}
+.btn.ind{background:var(--indigo);color:var(--indigo-ink)}
+.linkbtn{background:none;border:0;padding:0;color:var(--muted);cursor:pointer;text-decoration:underline;font-size:13px}
+.linkbtn:hover{color:var(--bad)}
+.seg-ctl{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg-ctl button{border:0;background:none;padding:8px 14px;font-weight:600;cursor:pointer;font-size:14px}
+.seg-ctl button[aria-pressed="true"]{background:var(--indigo);color:var(--indigo-ink)}
+
+/* forms */
+form.f{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));align-items:end}
+form.f .wide{grid-column:1/-1}
+label.l{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=url],select,textarea{width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:9px;padding:9px 10px;color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+.cfgin{max-width:130px;padding:6px 8px;text-align:right;font-family:var(--f-mono)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;font-family:var(--f-mono);font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);padding:10px 12px;background:var(--surface2);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+tr.sub td{background:var(--surface2);font-weight:700}
+
+/* avatars */
+.av{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-family:var(--f-display);font-weight:800;color:#fff;flex:none;font-size:15px}
+.person{display:flex;align-items:center;gap:10px}
+
+/* bars */
+.bar{height:10px;background:var(--surface2);border:1px solid var(--line);border-radius:99px;overflow:hidden;position:relative}
+.bar>i{display:block;height:100%;background:var(--teal);border-radius:99px}
+.bar.red>i{background:var(--accent)}
+.bar.sun>i{background:var(--sun)}
+.stat{display:flex;flex-direction:column;gap:4px}
+.stat b{font-family:var(--f-display);font-size:clamp(26px,4vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1}
+.stat span{font-size:13px;color:var(--muted)}
+.stat.k{border-left:5px solid var(--accent)}
+.stat.t{border-left:5px solid var(--teal)}
+.stat.s{border-left:5px solid var(--sun)}
+.stat.i{border-left:5px solid var(--indigo)}
+.card.stat{padding:14px 16px}
+
+/* itinerary */
+.dayjump{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;position:sticky;top:98px;z-index:10;background:var(--bg);scrollbar-width:none}
+.dayjump::-webkit-scrollbar{display:none}
+.dayjump a{flex:none;text-decoration:none;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:5px 12px;text-align:center;font-size:12px;font-family:var(--f-mono);line-height:1.2}
+.dayjump a b{display:block;font-family:var(--f-display);font-size:18px}
+.dayjump a:hover{border-color:var(--accent)}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;scroll-margin-top:170px}
+.day-h{display:flex;gap:16px;align-items:center;padding:16px 18px;background:var(--indigo);color:var(--indigo-ink);flex-wrap:wrap}
+.day-h .dn{font-family:var(--f-display);font-weight:800;font-size:48px;line-height:.9;color:var(--sun)}
+.day-h .dn small{display:block;font-family:var(--f-mono);font-size:11px;font-weight:400;color:var(--indigo-ink);opacity:.8;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
+.day-h h3{font-size:clamp(22px,4vw,30px)}
+.day-h p{opacity:.82;font-size:14px;margin-top:3px}
+.day-b{padding:6px 18px 18px}
+.slot{display:grid;grid-template-columns:62px 1fr;gap:14px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.slot:last-of-type{border-bottom:0}
+.slot .t{font-family:var(--f-mono);font-size:13px;color:var(--accent);padding-top:2px}
+.slot h4{font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.slot p{color:var(--muted);font-size:14.5px;margin-top:3px}
+.slot .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;margin-top:6px;font-family:var(--f-mono);color:var(--muted)}
+.dayfoot{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:8px}
+.dayfoot>div{background:var(--surface2);border-radius:10px;padding:12px 14px;font-size:14px}
+.dayfoot h5{margin:0 0 6px;font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+
+.ledger-row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.ledger-row:last-child{border-bottom:0}
+.amt{font-family:var(--f-mono);font-weight:500;font-size:16px;text-align:right}
+.amt.in{color:var(--ok)}.amt.out{color:var(--bad)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.dot.out{background:var(--bad)}
+
+.empty{padding:18px;text-align:center;color:var(--muted);border:1.5px dashed var(--line);border-radius:12px;font-size:14.5px}
+.note{background:color-mix(in srgb,var(--sun) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--sun) 50%,var(--line));border-radius:10px;padding:10px 14px;font-size:14px}
+.checkrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.checkrow:last-child{border-bottom:0}
+.checkrow.done .ct{text-decoration:line-through;color:var(--muted)}
+.checkrow .when{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:50;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 30px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.toast{transition:none}}
+@media (max-width:560px){.slot{grid-template-columns:1fr;gap:2px}.day-h .dn{font-size:40px}.dayjump{top:96px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><i></i>JKT · BDG · YK 2027</div>
+    <div class="who"><label for="me">I am</label>
+      <select id="me" aria-label="Who are you"></select></div>
+    <div class="sync" id="sync"><b></b><span>This device only</span></div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</header>
+<main><div class="wrap" id="view"></div></main>
+<footer>Prices and timetables are planning estimates. Check each operator before you pay. Indonesia (WIB) runs 1 hour behind Malaysia.</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ================= DATA ================= */
+const MEMBERS=[
+ {id:'adlin',n:'Adlin Nabilah binti Mohamed Razi',s:'Adlin',from:'KUL',c:'#c2410c'},
+ {id:'alexa',n:'Alexa Keeya anak Jimmy',s:'Alexa',from:'KCH',c:'#7c3aed'},
+ {id:'rachel',n:'Rachel Shane anak Raymond',s:'Rachel',from:'KCH',c:'#0d9488'},
+ {id:'alyssa',n:'Nur Alyssa Sofea binti Perman',s:'Alyssa',from:'BKI',c:'#2563eb'},
+ {id:'farhana',n:'Nurul Farhana Sakinah binti Mohd Shahran',s:'Farhana',from:'BKI',c:'#be185d'},
+ {id:'yasykur',n:'Muhammad Yasykur bin Muhamad Yasim',s:'Yasykur',from:'BKI',c:'#15803d'},
+ {id:'ayzat',n:'Ayzat Izyannie binti Tajudin',s:'Ayzat',from:'BKI',c:'#b45309'}
+];
+const MBY=Object.fromEntries(MEMBERS.map(m=>[m.id,m]));
+const ROUTES={
+ KUL:{city:'Kuala Lumpur',airport:'KLIA / KLIA2',names:'Adlin',note:'Straight shot, about 2h10 in the air. Most flexible route, so many airlines compete here.',range:'RM 450 to 900 return',stops:'Direct'},
+ KCH:{city:'Kuching',airport:'Kuching Intl',names:'Alexa, Rachel',note:'Often one stop through KUL. Compare it with two separate tickets that land you at CGK together with the KUL group.',range:'RM 800 to 1,500 return',stops:'Usually 1 stop'},
+ BKI:{city:'Kota Kinabalu',airport:'Kota Kinabalu Intl',names:'Alyssa, Farhana, Yasykur, Ayzat',note:'Four people, so a group fare or the same flight number matters most. Usually one stop through KUL.',range:'RM 900 to 1,700 return',stops:'Usually 1 stop'}
+};
+const TIERS={
+ lean:{n:'Lean',hotel:{JKT:330000,BDG:300000,YK:260000},food:110000,local:60000},
+ comfy:{n:'Comfy',hotel:{JKT:520000,BDG:480000,YK:420000},food:180000,local:90000},
+ treat:{n:'Treat ourselves',hotel:{JKT:950000,BDG:850000,YK:750000},food:300000,local:150000}
+};
+const NIGHTS=[{c:'JKT',l:'Sun 6 Jun'},{c:'BDG',l:'Mon 7 Jun'},{c:'BDG',l:'Tue 8 Jun'},{c:'YK',l:'Thu 10 Jun'},{c:'JKT',l:'Sat 12 Jun'}];
+const CATS=['Flights','Stay','Trains','Food','Local transport','Attractions','Charters','Shopping','SIM and insurance','Other'];
+const MAP=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+
+const DAYS=[
+{n:1,date:'Sun 6 Jun',title:'Touchdown, Kota Tua',city:'Jakarta',vibe:'Everyone lands. Easy afternoon, old Batavia at golden hour.',
+ slots:[
+ {t:'Flex',h:'Land at Soekarno-Hatta (CGK) and meet',p:'Wait at the arrivals hall exit of your terminal. Use the Arrival planner in Flights so nobody waits long. Fill the Indonesia arrival form (All Indonesia app) in the 3 days before you fly.',idr:0},
+ {t:'+1h30',h:'Airport to hotel',p:'Easiest: two Grab or Bluebird XL cars, split four and three. Cheaper: Airport Railink train to Sudirman Baru, then Grab. Budget 60 to 90 minutes. Cost sits in the Budget airport-transfer line.',q:'Soekarno-Hatta Airport'},
+ {t:'16:00',h:'Kota Tua old town',p:'Fatahillah Square, colourful rental bikes, Museum Fatahillah, Cafe Batavia for the photo. The square is best in the last hour of daylight.',idr:50000,q:'Kota Tua Jakarta Fatahillah Square',must:true},
+ {t:'19:00',h:'Dinner: nasi goreng kambing or Betawi classics',p:'Kebon Sirih lamb fried rice is a Jakarta night ritual. Back-up: soto Betawi or sate in Menteng.',idr:0,q:'Nasi Goreng Kambing Kebon Sirih Jakarta'},
+ {t:'21:00',h:'Monas lit up, then sleep',p:'The National Monument plaza glows at night. Early bed, tomorrow starts with the Whoosh.',idr:0,q:'Monumen Nasional Jakarta'}],
+ eat:['Nasi goreng kambing','Soto Betawi','Kerak telor','Es teler'],
+ tip:'1 Muharram (Islamic New Year) falls near 6 June 2027. Expect a public holiday, some closures and crowds. Confirm the date in spring.'},
+{n:2,date:'Mon 7 Jun',title:'Whoosh to Bandung',city:'Bandung',vibe:'Southeast Asia’s first high-speed train, then Bandung’s heritage streets.',
+ slots:[
+ {t:'08:00',h:'Grab to Halim Station',p:'Whoosh departs from Halim, east Jakarta. Arrive 45 minutes early with passports ready. Book the morning slot so you reach Bandung by lunch.',grp:350000,q:'Stasiun Halim Whoosh'},
+ {t:'~09:30',h:'Ride the Whoosh (about 40 min)',p:'Top speed about 350 km/h. Get seats in the same carriage. Get off at Padalarang, then take the feeder train to Bandung Station (about 30 min).',idr:0,must:true,q:'Stasiun Padalarang'},
+ {t:'12:30',h:'Check in, then batagor lunch',p:'Stay near Braga or Asia-Afrika so everything is walkable. Batagor Kingsley and nasi timbel are the safe, loved choices.',idr:0,q:'Batagor Kingsley Bandung'},
+ {t:'14:30',h:'Braga street and Asia-Afrika walk',p:'Art deco shopfronts, Gedung Sate (the city icon, photograph the facade), Alun-Alun Bandung and Masjid Raya.',idr:20000,q:'Jalan Braga Bandung',must:true},
+ {t:'18:30',h:'Braga cafes and dessert',p:'Heritage cafes such as Braga Permai, then surabi and roti bakar. Buy molen at Kartika Sari for the train snacks.',idr:0,q:'Braga Permai Bandung'}],
+ eat:['Batagor','Mie kocok','Surabi','Nasi timbel','Cireng'],
+ tip:'Keep a small day bag for the Whoosh. Big bags go in the rack at the end of the carriage.'},
+{n:3,date:'Tue 8 Jun',title:'Ciwidey: crater lake and tea hills',city:'Bandung',vibe:'Mist, turquoise water and tea terraces. The most photogenic day.',
+ slots:[
+ {t:'07:30',h:'Charter van from the hotel',p:'A 10-hour van with driver for 7 people. Ask your hotel for a price, usually cheaper than apps. Leave by 07:30 to beat the fog and crowd.',grp:1200000},
+ {t:'09:30',h:'Kawah Putih (White Crater)',p:'A milky turquoise volcanic lake at 2,400 m. Cold and windy, bring a light jacket. Ontang-ting shuttle up from the car park.',idr:80000,must:true,q:'Kawah Putih Ciwidey'},
+ {t:'12:00',h:'Situ Patenggang and Batu Cinta',p:'A calm lake in the middle of tea plantations. Rent a boat to the Batu Cinta rock.',idr:45000,q:'Situ Patenggang'},
+ {t:'14:30',h:'Rancabali tea plantation and strawberries',p:'Walk the tea rows for photos, then strawberry picking and a hot tea stop.',idr:50000,q:'Perkebunan Teh Rancabali'},
+ {t:'19:00',h:'Dinner back in the city',p:'Nasi tutug oncom or ayam goreng, then rest. Tomorrow is a long day with a night train.',idr:0}],
+ eat:['Nasi tutug oncom','Strawberry dessert','Hot ginger tea','Bakso'],
+ tip:'Air is thin and cool up there. Layers beat a big coat.'},
+{n:4,date:'Wed 9 Jun',title:'Lembang, then the night train',city:'Bandung',vibe:'Pine forests and volcano on the north side, shopping, then a sleeper ride to Jogja.',
+ slots:[
+ {t:'08:00',h:'Tangkuban Parahu volcano',p:'Walk the rim of an active crater with sulphur steam. Arrive early, vendors and crowds build by 10:00.',idr:60000,grp:1200000,must:true,q:'Tangkuban Parahu'},
+ {t:'11:00',h:'Orchid Forest Cikole',p:'Pine forest, suspension bridges and flower gardens. A forest cafe fits lunch.',idr:75000,q:'Orchid Forest Cikole Lembang'},
+ {t:'13:30',h:'Lembang lunch and Farmhouse photo stop',p:'The European-village photo spot is a quick stop, not a whole afternoon.',idr:30000,q:'Farmhouse Lembang'},
+ {t:'15:30',h:'Shopping: factory outlets and Cihampelas',p:'Jl. Riau and Jl. Dago outlets for clothes, Cihampelas for jeans. Souvenirs: Kartika Sari molen, Amanda brownies, Pasar Baru for cheap batik.',idr:0,q:'Factory outlet Jalan Riau Bandung'},
+ {t:'18:30',h:'Early dinner, collect luggage, go to Bandung Station',p:'Ask your hotel to hold the bags after checkout. Be at the station by 20:15.',idr:0,q:'Stasiun Bandung'},
+ {t:'~21:00',h:'KAI night train to Yogyakarta (8 to 9 hours)',p:'Pick an executive-class sleeper-style seat that stops at Yogyakarta (Tugu or Lempuyangan). Bring a neck pillow, a scarf and snacks. The carriage is cold.',idr:0,must:true}],
+ eat:['Molen Kartika Sari','Bolu','Mie kocok','Batagor'],
+ tip:'Pick the train that reaches Yogyakarta after 05:00 so you can eat breakfast right away.'},
+{n:5,date:'Thu 10 Jun',title:'Borobudur and Malioboro',city:'Yogyakarta',vibe:'The world’s largest Buddhist temple, then Jogja’s street-food heart.',
+ slots:[
+ {t:'05:00',h:'Arrive, coffee and breakfast',p:'Soto, gudeg or a charcoal coffee near Tugu. Drop bags at the hotel, even if check-in is later.',idr:0,q:'Stasiun Yogyakarta Tugu'},
+ {t:'08:30',h:'Van to Borobudur (about 1h30)',p:'One van for 7 is cheaper per head. Book Borobudur tickets online, the climbing quota is limited and sells out.',grp:1100000},
+ {t:'10:00',h:'Borobudur temple (UNESCO)',p:'Climb the stairs with special sandals if you hold a climb ticket. Go before noon, the stone is hot. Mendut and Pawon temples are optional stops on the way back.',idr:450000,must:true,q:'Borobudur Temple'},
+ {t:'14:00',h:'Lunch and rest',p:'Eat near the temple, then nap at the hotel. You slept on a train.',idr:0},
+ {t:'18:00',h:'Malioboro, Km 0 and Beringharjo',p:'Walk the main street, see Km 0 and Fort Vredeburg, look at batik in Pasar Beringharjo.',idr:0,q:'Malioboro Yogyakarta',must:true},
+ {t:'20:00',h:'Kopi Joss and angkringan supper',p:'Charcoal-in-the-coffee by the railway track, sate and nasi kucing on the mat. Cheap and very Jogja.',idr:0,q:'Angkringan Lik Man Kopi Joss Yogyakarta'}],
+ eat:['Gudeg','Kopi joss','Nasi kucing','Bakmi Jawa','Sate klathak'],
+ tip:'Swap in a sunrise Merapi lava-tour jeep (about Rp 450,000 each) instead of Borobudur if the group prefers adventure to temples.'},
+{n:6,date:'Fri 11 Jun',title:'Palaces, Prambanan, night train',city:'Yogyakarta',vibe:'Sultan’s palace, a water castle, a Hindu temple at golden hour, then back on the rails.',
+ slots:[
+ {t:'08:30',h:'Taman Sari Water Castle',p:'Royal bathing pools and tunnels. Hire a local guide at the gate for about Rp 100,000 total.',idr:25000,q:'Taman Sari Yogyakarta'},
+ {t:'10:30',h:'Kraton Yogyakarta (the Sultan’s palace)',p:'Fridays close earlier, so be inside by 10:30. Cultural performances run in the morning.',idr:25000,must:true,q:'Kraton Yogyakarta'},
+ {t:'12:30',h:'Gudeg Yu Djum lunch',p:'The classic sweet jackfruit stew. Order a set with egg and krecek.',idr:0,q:'Gudeg Yu Djum Wijilan'},
+ {t:'15:00',h:'Prambanan temple',p:'A 9th-century Hindu masterpiece, UNESCO listed. The towers glow in late light.',idr:425000,grp:400000,must:true,q:'Prambanan Temple'},
+ {t:'17:15',h:'Ratu Boko sunset (optional)',p:'A hilltop palace ruin with a famous sunset deck. Skip it if budget is tight.',idr:200000,q:'Ratu Boko'},
+ {t:'19:15',h:'Last shopping: bakpia, batik, Dagadu shirts',p:'Bakpia Pathok 25 for gifts, Dagadu for Jogja shirts, Beringharjo for batik.',idr:0,q:'Bakpia Pathok 25 Yogyakarta'},
+ {t:'~21:30',h:'KAI night train to Jakarta (7 to 8 hours)',p:'Look for Taksaka, Argo Dwipangga or Argo Lawu, which stop at Yogyakarta and end at Gambir. Arrive 05:00 to 06:00.',idr:0,must:true}],
+ eat:['Gudeg','Bakpia','Es dawet','Jadah tempe'],
+ tip:'Ask the hotel to hold bags after checkout. Wear comfy shoes, there is a lot of walking on stone.'},
+{n:7,date:'Sat 12 Jun',title:'Jakarta: icons and shopping',city:'Jakarta',vibe:'Mosque beside cathedral, the national monument, then shopping and a farewell dinner.',
+ slots:[
+ {t:'05:30',h:'Arrive Gambir, drop bags, breakfast',p:'Gambir is central, close to everything. Get breakfast at the station or a nearby cafe, then wash up at the hotel.',idr:0,q:'Stasiun Gambir'},
+ {t:'09:00',h:'Istiqlal Mosque and Jakarta Cathedral',p:'Southeast Asia’s largest mosque and a neo-Gothic cathedral face each other. Free guided tours by volunteers. Dress modestly.',idr:0,must:true,q:'Masjid Istiqlal Jakarta'},
+ {t:'11:00',h:'Monas and Museum Nasional',p:'Go up Monas if the queue is short, then the National Museum with its Indonesian history collection.',idr:75000,q:'Museum Nasional Indonesia'},
+ {t:'13:30',h:'Lunch: soto or Padang',p:'Soto Betawi, or a Padang meal where the table is filled with dishes and you pay for what you eat.',idr:0},
+ {t:'15:00',h:'Shopping day',p:'Tanah Abang for textiles, Thamrin City and Grand Indonesia for malls, Sarinah for Indonesian crafts. Use a Grab between stops.',idr:0,q:'Pasar Tanah Abang Jakarta'},
+ {t:'19:30',h:'Farewell dinner',p:'Pick somewhere with a table for 7: Sate Khas Senayan, a rooftop in Thamrin, or a Menteng cafe.',idr:0}],
+ eat:['Soto Betawi','Padang','Sate Senayan','Es campur'],
+ tip:'If your flight is before 10:00 on the 13th, stay in an airport hotel tonight or leave the city by 04:00.'},
+{n:8,date:'Sun 13 Jun',title:'Fly home',city:'Soekarno-Hatta',vibe:'Back to Kuching, Kota Kinabalu and Kuala Lumpur.',
+ slots:[
+ {t:'-3h',h:'Be at CGK three hours before departure',p:'International counters close 60 minutes before. Keep the Rupiah for last snacks, you cannot re-exchange easily.',idr:0},
+ {t:'Home',h:'Land in Kuching, Kota Kinabalu and Kuala Lumpur',p:'Malaysia is 1 hour ahead of Jakarta. Tell the group chat when you land.',idr:0}],
+ eat:['Last Indonesian snacks'],tip:'Settle the final expenses in the Money tab before everyone scatters.'}
+];
+
+const MOVES=[
+ {k:'Whoosh',from:'Halim',to:'Padalarang',when:'Mon 7 Jun, morning',dur:'About 40 min + 30 min feeder to Bandung',price:'Rp 150,000 to 250,000',how:'Book in the Access by KAI app or on the KCIC site. Passports are checked at the gate. Pick Economy or Premium Economy seats together.',open:'Sales window is shorter than regular trains. Set a reminder for 30 days before (about 8 May) and check the app.'},
+ {k:'KAI night train',from:'Bandung',to:'Yogyakarta',when:'Wed 9 Jun, about 21:00',dur:'8 to 9 hours',price:'Rp 400,000 to 500,000 executive',how:'Candidates that pass through Yogyakarta: Lodaya, Mutiara Selatan, Argo Wilis. Confirm departure times in Access by KAI, they change each timetable release.',open:'Regular KAI tickets open about 45 days before (about 25 Apr). Be online at 00:00 WIB.'},
+ {k:'KAI night train',from:'Yogyakarta',to:'Jakarta Gambir',when:'Fri 11 Jun, about 21:30',dur:'7 to 8 hours',price:'Rp 450,000 to 650,000 executive',how:'Look for Taksaka, Argo Dwipangga or Argo Lawu. Executive class has reclining seats, blanket and cold air. Pack a scarf.',open:'Tickets open about 45 days before (about 27 Apr). Bring the same names as your passports.'}
+];
+const STAYS=[
+ {n:'Night 1 and 12',city:'Jakarta',area:'Kota Tua or Gambir/Menteng',why:'Kota Tua puts the old town on your doorstep. Gambir/Menteng sits next to the train station and shopping, ideal for night 12.',nights:'Sun 6 Jun, Sat 12 Jun'},
+ {n:'Night 2 and 3',city:'Bandung',area:'Braga or Asia-Afrika',why:'Walkable heritage district with cafes. Dago is cooler and greener but farther from the station.',nights:'Mon 7 Jun, Tue 8 Jun'},
+ {n:'Night 5',city:'Yogyakarta',area:'Malioboro or Tugu',why:'Next to the train stations and the street food. Ask for early check-in because you arrive at about 05:00.',nights:'Thu 10 Jun'}
+];
+const PHRASES=[
+ ['kereta','mobil','car (in Indonesia kereta means train)'],
+ ['tandas','toilet or kamar kecil','toilet'],
+ ['seluar','celana','trousers'],
+ ['basikal','sepeda','bicycle'],
+ ['percuma','gratis','free'],
+ ['pejabat pos','kantor pos','post office'],
+ ['pasar raya','supermarket','supermarket'],
+ ['Berapa harganya?','Berapa harganya?','How much is it? Same in both'],
+ ['Boleh kurang?','Bisa kurang?','Can you lower the price?'],
+ ['Tak pedas','Tidak pakai pedas','No chili'],
+ ['Bungkus','Bungkus','Takeaway, the same'],
+ ['Tak apa','Nggak apa-apa','No problem'],
+ ['Cantik','Cantik / bagus','Beautiful / nice'],
+ ['Tolong','Tolong','Please help, the same']
+];
+const TIMELINE=[
+ {k:'flights',w:'Now to 31 Jan 2027',t:'Lock the three flight plans',d:'Use the Flights tab. Compare fares, agree one landing window at CGK, and book return tickets for 6 Jun in and 13 Jun out.'},
+ {k:'passport',w:'By 28 Feb 2027',t:'Check passports are valid to at least Dec 2027',d:'Indonesia asks for 6 months of validity from arrival. Renew now if needed, it takes weeks.'},
+ {k:'hotels',w:'By 31 Mar 2027',t:'Book hotels with free cancellation',d:'5 nights: Jakarta x2, Bandung x2, Yogyakarta x1. Ask for early check-in at Yogyakarta.'},
+ {k:'whoosh',w:'About 8 May 2027',t:'Book the Whoosh (7 Jun)',d:'Open Access by KAI when the window opens. Buy 7 seats in one booking if it allows.'},
+ {k:'bdgyk',w:'About 25 Apr 2027',t:'Book KAI Bandung to Yogyakarta (9 Jun)',d:'Sales open at 00:00 WIB about 45 days ahead. One person books all 7 seats.'},
+ {k:'ykjkt',w:'About 27 Apr 2027',t:'Book KAI Yogyakarta to Jakarta (11 Jun)',d:'Same method. Choose the night departure that reaches Gambir after 05:00.'},
+ {k:'funds',w:'30 Apr 2027',t:'Group fund fully collected',d:'The Money tab shows each person’s remaining share and the monthly deposit.'},
+ {k:'borobudur',w:'May 2027',t:'Book Borobudur and Prambanan tickets online',d:'Climb tickets for Borobudur are limited by quota. Book as soon as your date opens.'},
+ {k:'insurance',w:'May 2027',t:'Buy travel insurance',d:'Include medical and trip delay. Everyone buys their own.'},
+ {k:'esim',w:'3 to 5 Jun 2027',t:'Install an Indonesian eSIM and fill the arrival form',d:'Telkomsel or XL eSIM. Complete the electronic arrival declaration in the All Indonesia app within 3 days of landing.'}
+];
+const PACK=['Passport and a photocopy','Printed train and hotel confirmations','Power bank (carry-on only)','Universal plug adapter (Type C works)','Light jacket for Lembang and Ciwidey','Neck pillow and scarf for night trains','Comfy walking shoes for stone temples','Modest clothes for mosques and temples','Reusable water bottle','Small bills in Rupiah for tips and parking','Sunscreen and hat','Basic medicines, plasters, motion sickness pills','Small day bag for the Whoosh','Foldable bag for souvenirs'];
+
+/* ================= STATE ================= */
+const DEF={rate:3800,deadline:'2027-04-30',tier:'comfy',rooms:4,pool:false,cont:10,
+ v:{flKUL:650,flKCH:1000,flBKI:1150,whoosh:250000,bdgYk:450000,ykJkt:550000,airport:150000,esim:25,ins:45,souv:150},done:{}};
+const S={cfg:JSON.parse(JSON.stringify(DEF)),ledger:[],quotes:[],crew:{}};
+const UI={route:'KUL',filter:'all',pack:{}};
+let DB=null;
+let store=null;try{store=window.localStorage}catch(e){}
+function lsGet(k,fb){try{const v=store.getItem(k);return v?JSON.parse(v):fb}catch(e){return fb}}
+function lsSet(k,v){try{store.setItem(k,JSON.stringify(v))}catch(e){}}
+function mergeCfg(x){const o=JSON.parse(JSON.stringify(DEF));if(x&&typeof x==='object'){for(const k in x){if(k==='v'||k==='done')o[k]=Object.assign({},o[k],x[k]);else o[k]=x[k]}}return o}
+const local=lsGet('jbj-state',null);
+if(local){S.cfg=mergeCfg(local.cfg);S.ledger=local.ledger||[];S.quotes=local.quotes||[];S.crew=local.crew||{}}
+UI.pack=lsGet('jbj-pack',{});
+let ME=lsGet('jbj-me','');
+function persist(){if(!DB)lsSet('jbj-state',{cfg:S.cfg,ledger:S.ledger,quotes:S.quotes,crew:S.crew})}
+
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('en-MY');
+const rm=n=>'RM '+fmt(n);
+const rp=n=>'Rp '+fmt(n);
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
+const initials=m=>m.s[0];
+function av(id){const m=MBY[id];return m?'<span class="av" style="background:'+m.c+'">'+esc(initials(m))+'</span>':'<span class="av" style="background:#64748b">G</span>'}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),3200)}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>new Date().toISOString().slice(0,10);
+const tripStart=new Date('2027-06-06T00:00:00+07:00');
+function setPath(o,path,val){const p=path.split('.');let c=o;for(let i=0;i<p.length-1;i++)c=c[p[i]];c[p[p.length-1]]=val}
+const Q={};
+function enqueue(key,fn){Q[key]=(Q[key]||Promise.resolve()).then(fn).catch(e=>{toast(e&&e.code==='invalid_argument'?'You can view this page but not change it. Ask the owner to share it as Contributor.':'Could not save. Try again.')});return Q[key]}
+
+/* ================= COSTS ================= */
+function calc(){
+ const c=S.cfg,T=TIERS[c.tier]||TIERS.comfy,r=c.rate||3800,N=MEMBERS.length,v=c.v;
+ const m=x=>x/r;let attr=0,grp=0;
+ DAYS.forEach(d=>d.slots.forEach(s=>{attr+=s.idr||0;grp+=s.grp||0}));
+ let hotel=0;NIGHTS.forEach(n=>hotel+=T.hotel[n.c]*c.rooms);
+ const rows=[
+  {cat:'Stay',label:'Hotels, 5 nights, '+c.rooms+' rooms',pp:m(hotel)/N,note:'Nights of 6, 7, 8, 10, 12 Jun. Nights of 9 and 11 Jun are on trains.'},
+  {cat:'Trains',label:'Whoosh Halim to Padalarang',pp:m(v.whoosh),ed:{k:'v.whoosh',u:'Rp',val:v.whoosh}},
+  {cat:'Trains',label:'KAI Bandung to Yogyakarta',pp:m(v.bdgYk),ed:{k:'v.bdgYk',u:'Rp',val:v.bdgYk}},
+  {cat:'Trains',label:'KAI Yogyakarta to Jakarta',pp:m(v.ykJkt),ed:{k:'v.ykJkt',u:'Rp',val:v.ykJkt}},
+  {cat:'Food',label:'Food and drinks, 8 days',pp:m(T.food*8),note:'Rp '+fmt(T.food)+' per person a day'},
+  {cat:'Local transport',label:'Grab, feeder and short rides, 8 days',pp:m(T.local*8),note:'Rp '+fmt(T.local)+' per person a day'},
+  {cat:'Local transport',label:'Airport transfers in and out',pp:m(v.airport),ed:{k:'v.airport',u:'Rp',val:v.airport}},
+  {cat:'Charters',label:'Vans with driver (Ciwidey, Lembang, Borobudur, Prambanan, Halim)',pp:m(grp)/N,note:'Group cost Rp '+fmt(grp)+' split 7 ways. From the itinerary.'},
+  {cat:'Attractions',label:'Entry tickets across all days',pp:m(attr),note:'Adds up every ticket in the itinerary.'},
+  {cat:'SIM and insurance',label:'eSIM',pp:v.esim,ed:{k:'v.esim',u:'RM',val:v.esim}},
+  {cat:'SIM and insurance',label:'Travel insurance',pp:v.ins,ed:{k:'v.ins',u:'RM',val:v.ins}},
+  {cat:'Shopping',label:'Souvenirs and shopping',pp:v.souv,ed:{k:'v.souv',u:'RM',val:v.souv}}
+ ];
+ const sub=rows.reduce((a,x)=>a+x.pp,0),cont=sub*(c.cont||0)/100,landPP=sub+cont;
+ const cnt={KUL:0,KCH:0,BKI:0};MEMBERS.forEach(x=>cnt[x.from]++);
+ const fl={KUL:v.flKUL,KCH:v.flKCH,BKI:v.flBKI};
+ const flightsTotal=cnt.KUL*fl.KUL+cnt.KCH*fl.KCH+cnt.BKI*fl.BKI;
+ const planned={};CATS.forEach(k=>planned[k]=0);
+ rows.forEach(x=>planned[x.cat]+=x.pp*N);planned.Other+=cont*N;planned.Flights=flightsTotal;
+ const landTotal=landPP*N,pot=landTotal+(c.pool?flightsTotal:0);
+ const target=mm=>landPP+(c.pool?fl[mm.from]:0);
+ return {rows,sub,cont,landPP,landTotal,fl,cnt,flightsTotal,planned,pot,target,grand:landTotal+flightsTotal,N};
+}
+function money(){
+ const k=calc();let inn=0,out=0,fund=0;const by={},paid={};
+ CATS.forEach(c=>by[c]=0);
+ S.ledger.forEach(e=>{const a=+e.myr||0;if(e.type==='in'){inn+=a;paid[e.who]=(paid[e.who]||0)+a}else{out+=a;by[e.cat]=(by[e.cat]||0)+a;if(e.src!=='own')fund+=a}});
+ return {k,inn,out,fund,cash:inn-fund,by,paid};
+}
+function monthsLeft(){const d=new Date(S.cfg.deadline+'T00:00:00');const n=Math.ceil((d-new Date())/(30.4*864e5));return Math.max(1,n)}
+
+/* ================= VIEWS ================= */
+const VIEWS={};
+function sectionHead(eye,title,lead){return '<div class="sec-h"><div><div class="eyebrow">'+esc(eye)+'</div><h2>'+esc(title)+'</h2></div></div>'+(lead?'<p class="lead">'+lead+'</p>':'')}
+
+VIEWS.overview=()=>{
+ const k=calc(),mo=money();
+ const surveys=MEMBERS.filter(m=>S.crew[m.id]&&S.crew[m.id].sv).length;
+ const booked=MEMBERS.filter(m=>S.crew[m.id]&&S.crew[m.id].bk&&S.crew[m.id].bk.status==='booked').length;
+ const doneN=TIMELINE.filter(t=>S.cfg.done[t.k]).length;
+ const pct=mo.k.pot?Math.min(100,mo.inn/mo.k.pot*100):0;
+ const st=[
+  {t:'Landing',b:'CGK',d:'Sun 6 Jun',s:'All 7 land and meet',day:1,cls:'hot'},
+  {t:'Jakarta',b:'Kota Tua',d:'Night 1',s:'Old town, first dinner',day:1,seg:'Grab to Halim',cls:''},
+  {t:'Whoosh',b:'Bandung',d:'7 to 9 Jun',s:'Braga, Ciwidey, Lembang',day:2,seg:'Whoosh 40 min',cls:'hot'},
+  {t:'Night train',b:'Yogyakarta',d:'10 to 11 Jun',s:'Borobudur, Prambanan, Malioboro',day:5,seg:'KAI 9h overnight',cls:'night'},
+  {t:'Night train',b:'Jakarta',d:'Sat 12 Jun',s:'Istiqlal, Monas, shopping',day:7,seg:'KAI 8h overnight',cls:'night'},
+  {t:'Home',b:'KCH · BKI · KUL',d:'Sun 13 Jun',s:'Three flights home',day:8,seg:'Flights',cls:'fly'}
+ ];
+ const segs=['Transfer 1h30','Whoosh 40 min','KAI night 9 h','KAI night 8 h','Flight home',''];
+ const kinds=['','','night','night','fly',''];
+ const metro=st.map((x,i)=>'<button class="stn '+(i<3?'hot ':'')+kinds[i]+'" data-act="goto-day" data-day="'+x.day+'" title="Open day '+x.day+'"><span class="seg">'+esc(segs[i])+'</span><span class="d">'+esc(x.d)+'</span><b>'+esc(x.b)+'</b><span class="s">'+esc(x.s)+'</span></button>').join('');
+ return '<div class="stack">'+
+ '<section class="hero"><div class="eyebrow" style="color:var(--sun)">6 to 13 June 2027 · 7 friends · 3 departure points</div>'+
+ '<h1>Jakarta, Bandung, <em>Jogja</em> by rail.</h1>'+
+ '<p class="sub">One page for the flights survey, the day-by-day plan, every train, every ringgit collected and every rupiah still to spend.</p>'+
+ '<div class="count" aria-label="Countdown"><div><b id="cd-d">0</b><span>days</span></div><div><b id="cd-h">0</b><span>hours</span></div><div><b id="cd-m">0</b><span>minutes</span></div></div>'+
+ '<div class="metro-box"><div class="metro" aria-label="Route map">'+metro+'</div></div></section>'+
+ '<div class="grid g4">'+
+ '<div class="card stat k"><b>'+rm(k.landPP)+'</b><span>Land cost per person (estimate). Flights extra.</span></div>'+
+ '<div class="card stat t"><b>'+Math.round(pct)+'%</b><span>'+rm(mo.inn)+' collected of '+rm(mo.k.pot)+'</span></div>'+
+ '<div class="card stat s"><b>'+booked+' / 7</b><span>flights booked · '+surveys+' / 7 survey answers</span></div>'+
+ '<div class="card stat i"><b>'+doneN+' / '+TIMELINE.length+'</b><span>trip milestones done</span></div></div>'+
+ '<div class="grid g2">'+
+ '<div class="card"><h3>What’s next</h3><p class="muted small" style="margin-bottom:8px">First three open milestones.</p>'+
+ (TIMELINE.filter(t=>!S.cfg.done[t.k]).slice(0,3).map(t=>'<div class="checkrow"><div><div class="when">'+esc(t.w)+'</div><div><b>'+esc(t.t)+'</b></div></div></div>').join('')||'<div class="empty">Everything is ticked off.</div>')+
+ '<p style="margin-top:12px"><a class="btn sm ghost" href="#prep">Open all milestones</a></p></div>'+
+ '<div class="card"><h3>The crew</h3><div class="stack" style="gap:8px;margin-top:6px">'+
+ MEMBERS.map(m=>'<div class="person">'+av(m.id)+'<div><b>'+esc(m.s)+'</b> <span class="chip">'+m.from+'</span></div></div>').join('')+
+ '</div></div></div>'+
+ '<div class="note"><b>Privacy:</b> IC and passport numbers and birth dates are not on this page. Type them directly into airline and train booking forms.</div>'+
+ '</div>';
+};
+
+VIEWS.flights=()=>{
+ const r=ROUTES[UI.route],code=UI.route;
+ const sky='https://www.skyscanner.com.my/transport/flights/'+code.toLowerCase()+'/cgk/270606/270613/?adultsv2=1&cabinclass=economy&rtn=1';
+ const gf='https://www.google.com/travel/flights?q='+encodeURIComponent('Flights from '+code+' to CGK on 2027-06-06 through 2027-06-13');
+ const qs=S.quotes.filter(q=>q.route===code).slice().sort((a,b)=>(+a.price||0)-(+b.price||0));
+ const cheapest=qs.length?qs[0].id:'';
+ const fav=qs.slice().sort((a,b)=>(b.votes||[]).length-(a.votes||[]).length)[0];
+ const favId=fav&&(fav.votes||[]).length?fav.id:'';
+ const meOpts='<option value="">Choose name</option>'+MEMBERS.map(m=>'<option value="'+m.id+'"'+(m.id===ME?' selected':'')+'>'+esc(m.s)+'</option>').join('');
+ const tabs='<div class="seg-ctl" role="group" aria-label="Departure point">'+Object.keys(ROUTES).map(c=>'<button data-act="route" data-r="'+c+'" aria-pressed="'+(c===code)+'">'+c+'</button>').join('')+'</div>';
+ // planner
+ const lands=MEMBERS.map(m=>({m,t:S.crew[m.id]&&S.crew[m.id].bk&&S.crew[m.id].bk.land})).filter(x=>x.t);
+ const mins=t=>{const p=t.split(':');return +p[0]*60+ +p[1]};
+ const hm=x=>{x=((x%1440)+1440)%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
+ let planner='<div class="empty">Add your landing time below. The planner then shows when everyone can meet.</div>';
+ if(lands.length){
+  const last=Math.max(...lands.map(x=>mins(x.t))),meet=last+90;
+  planner='<div class="note" style="margin-bottom:12px"><b>Meet at CGK by '+hm(meet)+'</b> (last landing '+hm(last)+' plus 90 minutes for bags and immigration). Longest wait: '+esc((lands.slice().sort((a,b)=>mins(a.t)-mins(b.t))[0]).m.s)+', '+Math.floor((meet-mins(lands.slice().sort((a,b)=>mins(a.t)-mins(b.t))[0].t))/60)+'h '+((meet-mins(lands.slice().sort((a,b)=>mins(a.t)-mins(b.t))[0].t))%60)+'m.</div>'+
+  '<div class="stack" style="gap:8px">'+lands.sort((a,b)=>mins(a.t)-mins(b.t)).map(x=>'<div style="display:grid;grid-template-columns:auto 1fr 70px;gap:10px;align-items:center"><div class="person">'+av(x.m.id)+'<b>'+esc(x.m.s)+'</b></div><div class="bar"><i style="width:'+Math.max(6,100-(last-mins(x.t))/6)+'%"></i></div><span class="mono small">'+esc(x.t)+' WIB</span></div>').join('')+'</div>';
+ }
+ const survRows=MEMBERS.map(m=>{const c=S.crew[m.id]||{},s=c.sv,b=c.bk;return '<tr><td><div class="person">'+av(m.id)+'<b>'+esc(m.s)+'</b></div></td><td>'+m.from+'</td><td>'+(s?esc(s.arr):'<span class="chip warn">Waiting</span>')+'</td><td>'+(s?esc(s.bag):'')+'</td><td class="r">'+(s&&s.budget?rm(s.budget):'')+'</td><td>'+(b?'<span class="chip '+(b.status==='booked'?'ok':'warn')+'">'+esc(b.status==='booked'?'Booked':b.status==='watch'?'Watching fares':'Not yet')+'</span>':'<span class="chip">Not yet</span>')+'</td><td class="mono">'+(b&&b.land?esc(b.land):'')+'</td></tr>'}).join('');
+ const avg=(from)=>{const a=MEMBERS.filter(m=>m.from===from&&S.crew[m.id]&&S.crew[m.id].sv&&S.crew[m.id].sv.budget).map(m=>+S.crew[m.id].sv.budget);return a.length?rm(a.reduce((x,y)=>x+y,0)/a.length):'no answers yet'};
+ return '<div class="stack">'+sectionHead('Ticketing survey','Flights from three cities, one landing','Everyone lands at Soekarno-Hatta (CGK) on <b>Sun 6 Jun 2027</b> and flies home <b>Sun 13 Jun</b>. Share fares you find, vote, and tell us when you land.')+
+ tabs+
+ '<div class="ticket"><div class="main"><div class="tlabel">Outbound 6 Jun · return 13 Jun · '+esc(r.names)+'</div>'+
+ '<div class="codes"><span>'+code+'</span><i></i><span>CGK</span></div>'+
+ '<p class="muted" style="margin-top:8px">'+esc(r.city)+' ('+esc(r.airport)+') to Jakarta. '+esc(r.note)+'</p>'+
+ '<div class="chips" style="margin-top:10px"><a class="btn sm" href="'+sky+'" target="_blank" rel="noopener">Skyscanner</a><a class="btn sm ghost" href="'+gf+'" target="_blank" rel="noopener">Google Flights</a><a class="btn sm ghost" href="https://www.airasia.com/" target="_blank" rel="noopener">AirAsia</a><a class="btn sm ghost" href="https://www.agoda.com/flights" target="_blank" rel="noopener">Agoda flights</a></div></div>'+
+ '<div class="stub"><div class="tlabel">Typical fare</div><b class="num" style="font-family:var(--f-display);font-size:20px">'+esc(r.range)+'</b><div class="tlabel" style="margin-top:6px">Routing</div><b>'+esc(r.stops)+'</b><div class="tlabel" style="margin-top:6px">Crew budget avg</div><b>'+avg(code)+'</b></div></div>'+
+ '<div class="card"><h3>Fare board for '+code+' to CGK</h3><p class="muted small" style="margin-bottom:10px">Add what you find. Cheapest and most voted rise to the top.</p>'+
+ (qs.length?qs.map(q=>{const v=(q.votes||[]);const link=safeUrl(q.link);return '<div class="ledger-row" style="grid-template-columns:1fr auto"><div><b>'+esc(q.airline)+'</b> '+(q.id===cheapest?'<span class="chip ok">Cheapest</span> ':'')+(q.id===favId?'<span class="chip must">Crew favourite</span> ':'')+'<div class="small muted">Out '+esc(q.out||'time not set')+' · Back '+esc(q.back||'time not set')+' · '+esc(q.stops||'')+(q.bag?' · '+esc(q.bag):'')+'</div>'+(q.note?'<div class="small">'+esc(q.note)+'</div>':'')+'<div class="small muted">Added by '+esc((MBY[q.by]||{s:'someone'}).s)+(link?' · <a href="'+esc(link)+'" target="_blank" rel="noopener">link</a>':'')+' · <button class="linkbtn" data-act="del-quote" data-id="'+esc(q.id)+'">remove</button></div></div>'+
+  '<div style="text-align:right"><div class="amt">'+rm(q.price)+'</div><button class="btn sm '+(ME&&v.includes(ME)?'':'ghost')+'" data-act="vote" data-id="'+esc(q.id)+'">'+(ME&&v.includes(ME)?'Voted ':'Vote ')+v.length+'</button></div></div>'}).join(''):'<div class="empty">No fares yet for this route. Be the first to add one.</div>')+
+ '<h4 style="margin:18px 0 8px">Add a fare</h4>'+
+ '<form class="f" data-form="quote"><input type="hidden" id="q-route" value="'+code+'">'+
+ '<label class="l" for="q-who">Who found it<select id="q-who" required>'+meOpts+'</select></label>'+
+ '<label class="l" for="q-air">Airline<input type="text" id="q-air" required placeholder="AirAsia, Batik Air, MAS"></label>'+
+ '<label class="l" for="q-price">Price per person, return (RM)<input type="number" id="q-price" required min="1" step="1"></label>'+
+ '<label class="l" for="q-out">6 Jun depart, land<input type="text" id="q-out" placeholder="07:10 to 08:15"></label>'+
+ '<label class="l" for="q-back">13 Jun depart, land<input type="text" id="q-back" placeholder="09:30 to 12:40"></label>'+
+ '<label class="l" for="q-stops">Stops<select id="q-stops"><option>Direct</option><option>1 stop</option><option>2 stops</option></select></label>'+
+ '<label class="l" for="q-bag">Baggage<input type="text" id="q-bag" placeholder="20 kg included"></label>'+
+ '<label class="l" for="q-link">Link (https)<input type="url" id="q-link" placeholder="https://"></label>'+
+ '<label class="l wide" for="q-note">Note<input type="text" id="q-note" placeholder="Needs payment by Friday, cheaper midweek, etc."></label>'+
+ '<div class="wide"><button class="btn" type="submit">Add this fare</button></div></form></div>'+
+ '<div class="grid g2">'+
+ '<div class="card"><h3>Your flight preferences</h3><p class="muted small" style="margin-bottom:10px">Takes 30 seconds. Answers feed the table below.</p>'+
+ '<form class="f" data-form="survey"><label class="l wide" for="sv-who">Name<select id="sv-who" required>'+meOpts+'</select></label>'+
+ '<label class="l" for="sv-arr">Best landing time on 6 Jun<select id="sv-arr"><option>Morning, before 12:00</option><option>Afternoon, 12:00 to 17:00</option><option>Evening, after 17:00</option><option>Any time</option></select></label>'+
+ '<label class="l" for="sv-ret">Best flight home on 13 Jun<select id="sv-ret"><option>Morning</option><option>Afternoon</option><option>Evening</option><option>Any time</option></select></label>'+
+ '<label class="l" for="sv-bag">Luggage<select id="sv-bag"><option>Cabin bag only</option><option>20 kg checked</option><option>30 kg checked</option></select></label>'+
+ '<label class="l" for="sv-budget">Max return fare (RM)<input type="number" id="sv-budget" min="0" step="10"></label>'+
+ '<label class="l wide" for="sv-flex">Can you shift by one day?<select id="sv-flex"><option>No, dates fixed</option><option>Yes, plus or minus 1 day</option></select></label>'+
+ '<div class="wide"><button class="btn" type="submit">Save my answers</button></div></form></div>'+
+ '<div class="card"><h3>Update my booking</h3><p class="muted small" style="margin-bottom:10px">Landing time is Jakarta time (WIB), 1 hour behind Malaysia.</p>'+
+ '<form class="f" data-form="booking"><label class="l wide" for="bk-who">Name<select id="bk-who" required>'+meOpts+'</select></label>'+
+ '<label class="l" for="bk-status">Status<select id="bk-status"><option value="not">Not yet</option><option value="watch">Watching fares</option><option value="booked">Booked</option></select></label>'+
+ '<label class="l" for="bk-land">Landing at CGK on 6 Jun<input type="time" id="bk-land"></label>'+
+ '<label class="l" for="bk-back">Home flight leaves CGK 13 Jun<input type="time" id="bk-back"></label>'+
+ '<div class="wide"><button class="btn" type="submit">Save booking status</button></div></form></div></div>'+
+ '<div class="card"><h3>Arrival planner</h3><p class="muted small" style="margin-bottom:10px">Everyone meets in one place before the hotel transfer.</p>'+planner+'</div>'+
+ '<div class="card"><h3>Survey results</h3><div class="tw" style="margin-top:8px"><table><thead><tr><th>Name</th><th>From</th><th>Landing</th><th>Luggage</th><th class="r">Max fare</th><th>Status</th><th>Lands</th></tr></thead><tbody>'+survRows+'</tbody></table></div>'+
+ '<p class="small muted" style="margin-top:8px">Average budget: KUL '+avg('KUL')+' · KCH '+avg('KCH')+' · BKI '+avg('BKI')+'</p></div>'+
+ '<div class="note"><b>Smart idea:</b> if Kuching and Kota Kinabalu both connect through KUL, aim for the same KUL to CGK flight as Adlin. Seven people land together and share one airport transfer.</div></div>';
+};
+
+VIEWS.itinerary=()=>{
+ const jump='<div class="dayjump" aria-label="Jump to a day">'+DAYS.map(d=>'<a href="#itinerary" data-act="scroll-day" data-day="'+d.n+'"><b>'+d.n+'</b>'+esc(d.date.split(' ').slice(1).join(' '))+'</a>').join('')+'</div>';
+ const cards=DAYS.map(d=>{
+  const pp=d.slots.reduce((a,s)=>a+(s.idr||0),0),gp=d.slots.reduce((a,s)=>a+(s.grp||0),0),r=S.cfg.rate;
+  return '<article class="day" id="day-'+d.n+'"><div class="day-h"><div class="dn"><small>Day</small>'+d.n+'</div><div><div class="tlabel" style="color:var(--indigo-ink);opacity:.8">'+esc(d.date)+' · '+esc(d.city)+'</div><h3>'+esc(d.title)+'</h3><p>'+esc(d.vibe)+'</p></div></div>'+
+  '<div class="day-b">'+d.slots.map(s=>'<div class="slot"><div class="t">'+esc(s.t)+'</div><div><h4>'+esc(s.h)+(s.must?' <span class="chip must">Must do</span>':'')+'</h4><p>'+esc(s.p)+'</p><div class="meta">'+(s.idr?'<span>'+rp(s.idr)+' each ('+rm(s.idr/r)+')</span>':'')+(s.grp?'<span>Group '+rp(s.grp)+' ('+rm(s.grp/7/r)+' each)</span>':'')+(s.q?'<a href="'+MAP(s.q)+'" target="_blank" rel="noopener">Map</a>':'')+'</div></div></div>').join('')+
+  '<div class="dayfoot"><div><h5>What to eat</h5><div class="chips">'+d.eat.map(e=>'<span class="chip">'+esc(e)+'</span>').join('')+'</div></div><div><h5>Day cost (tickets and charters)</h5><b class="mono">'+rm(pp/r+gp/7/r)+'</b> per person<div class="small muted">Excludes food, hotel and rides, see Budget.</div></div><div><h5>Pro tip</h5>'+esc(d.tip)+'</div></div></div></article>';
+ }).join('');
+ return '<div class="stack">'+sectionHead('Day by day','Eight days, picked for what is worth the ride','Each stop is chosen for reviews, photos or flavour you cannot get at home. Tickets are indicative 2026 prices, so confirm before you go. Tap Map for directions.')+
+ '<div><button class="btn ind" data-act="copy-itin">Copy itinerary for the group chat</button></div>'+jump+'<div class="stack">'+cards+'</div></div>';
+};
+
+VIEWS.moves=()=>{
+ const T=TIERS[S.cfg.tier];
+ return '<div class="stack">'+sectionHead('Trains and stays','Three rail legs and five hotel nights','Nights of 9 and 11 June are on KAI sleeper trains, so no hotel is needed those nights.')+
+ '<div class="stack">'+MOVES.map(m=>'<div class="ticket"><div class="main"><div class="tlabel">'+esc(m.k)+' · '+esc(m.when)+'</div><div class="codes" style="font-size:28px"><span>'+esc(m.from)+'</span><i></i><span>'+esc(m.to)+'</span></div>'+
+  '<p style="margin-top:8px">'+esc(m.how)+'</p><p class="small muted" style="margin-top:6px">'+esc(m.open)+'</p></div><div class="stub"><div class="tlabel">Time</div><b>'+esc(m.dur)+'</b><div class="tlabel" style="margin-top:6px">Price</div><b>'+esc(m.price)+'</b></div></div>').join('')+'</div>'+
+ '<div class="chips"><a class="btn sm" href="https://www.kai.id/" target="_blank" rel="noopener">KAI site</a><a class="btn sm ghost" href="https://www.kcic.co.id/" target="_blank" rel="noopener">Whoosh (KCIC)</a><a class="btn sm ghost" href="https://www.agoda.com/" target="_blank" rel="noopener">Agoda</a></div>'+
+ '<div class="sec-h"><h2 style="font-size:28px">Hotels</h2></div>'+
+ '<div class="grid g3">'+STAYS.map(s=>'<div class="card"><div class="eyebrow">'+esc(s.n)+'</div><h3>'+esc(s.city)+'</h3><div class="chips" style="margin:6px 0"><span class="chip">'+esc(s.area)+'</span><span class="chip">'+esc(s.nights)+'</span></div><p class="muted small">'+esc(s.why)+'</p></div>').join('')+'</div>'+
+ '<div class="card"><h3>Room plan and comfort level</h3><p class="muted small" style="margin-bottom:10px">Hotel cost on the Budget tab follows these two choices.</p><div class="grid g3"><label class="l" for="c-tier">Comfort<select id="c-tier" data-cfg="tier">'+Object.keys(TIERS).map(k=>'<option value="'+k+'"'+(S.cfg.tier===k?' selected':'')+'>'+TIERS[k].n+'</option>').join('')+'</select></label>'+
+ '<label class="l" for="c-rooms">Number of rooms<input type="number" id="c-rooms" data-cfg="rooms" min="1" max="7" value="'+S.cfg.rooms+'"></label>'+
+ '<div class="stat"><span>Per room per night</span><b style="font-size:20px">J '+rp(T.hotel.JKT)+' · B '+rp(T.hotel.BDG)+' · Y '+rp(T.hotel.YK)+'</b></div></div>'+
+ '<p class="note" style="margin-top:12px">Search on Agoda with: <b>7 adults, '+S.cfg.rooms+' rooms</b>. Jakarta 6 to 7 Jun and 12 to 13 Jun. Bandung 7 to 9 Jun. Yogyakarta 10 to 11 Jun. Pick free cancellation.</p></div></div>';
+};
+
+VIEWS.budget=()=>{
+ const k=calc();const T=TIERS[S.cfg.tier];
+ const groups={};k.rows.forEach(r=>{(groups[r.cat]=groups[r.cat]||[]).push(r)});
+ let body='';
+ Object.keys(groups).forEach(cat=>groups[cat].forEach(r=>{body+='<tr><td>'+esc(cat)+'</td><td><b>'+esc(r.label)+'</b>'+(r.note?'<div class="small muted">'+esc(r.note)+'</div>':'')+'</td><td class="r">'+(r.ed?'<input class="cfgin" type="number" data-cfg="'+r.ed.k+'" value="'+r.ed.val+'" aria-label="'+esc(r.label)+' in '+r.ed.u+'"> <span class="small muted">'+r.ed.u+'</span>':'')+'</td><td class="r mono">'+rm(r.pp)+'</td><td class="r mono">'+rm(r.pp*7)+'</td></tr>'}));
+ body+='<tr class="sub"><td colspan="3">Subtotal</td><td class="r mono">'+rm(k.sub)+'</td><td class="r mono">'+rm(k.sub*7)+'</td></tr>';
+ body+='<tr><td>Other</td><td><b>Contingency</b><div class="small muted">Buffer for price rises and surprises.</div></td><td class="r"><input class="cfgin" type="number" data-cfg="cont" value="'+S.cfg.cont+'" aria-label="Contingency percent"> <span class="small muted">%</span></td><td class="r mono">'+rm(k.cont)+'</td><td class="r mono">'+rm(k.cont*7)+'</td></tr>';
+ body+='<tr class="sub"><td colspan="3">Land cost (everything after you arrive)</td><td class="r mono">'+rm(k.landPP)+'</td><td class="r mono">'+rm(k.landTotal)+'</td></tr>';
+ const fr=['KUL','KCH','BKI'].map(c=>'<tr><td>Flights</td><td><b>'+c+' to CGK and back</b><div class="small muted">'+k.cnt[c]+' '+(k.cnt[c]===1?'person':'people')+' · '+esc(ROUTES[c].names)+'</div></td><td class="r"><input class="cfgin" type="number" data-cfg="v.fl'+c+'" value="'+k.fl[c]+'" aria-label="'+c+' fare in RM"> <span class="small muted">RM</span></td><td class="r mono">'+rm(k.fl[c])+'</td><td class="r mono">'+rm(k.fl[c]*k.cnt[c])+'</td></tr>').join('');
+ return '<div class="stack">'+sectionHead('Expenses','What the trip will cost','Edit any amount, the totals and the Money tab update for everyone. Hotel and food follow the comfort level you pick in Trains and stays (now: <b>'+T.n+'</b>).')+
+ '<div class="grid g4"><div class="card stat k"><b>'+rm(k.landPP+((k.fl.KUL+k.fl.KCH*2+k.fl.BKI*4)/7))+'</b><span>Average per person including flights</span></div>'+
+ '<div class="card stat t"><b>'+rm(k.landPP)+'</b><span>Land cost per person</span></div>'+
+ '<div class="card stat s"><b>'+rm(k.flightsTotal)+'</b><span>All 7 flights together</span></div>'+
+ '<div class="card stat i"><b>'+rm(k.grand)+'</b><span>Whole trip for the group</span></div></div>'+
+ '<div class="card"><label class="l" for="c-rate">Exchange rate: Rupiah for each RM 1<input type="number" id="c-rate" data-cfg="rate" min="1000" max="9999" value="'+S.cfg.rate+'" style="max-width:160px"></label><p class="small muted" style="margin-top:6px">Check today’s rate before you exchange cash. The default is a planning rate.</p></div>'+
+ '<div class="tw"><table><thead><tr><th>Group</th><th>Item</th><th class="r">Unit price</th><th class="r">Per person</th><th class="r">All 7</th></tr></thead><tbody>'+body+fr+'<tr class="sub"><td colspan="3">Whole trip</td><td class="r mono">'+rm(k.landPP+k.flightsTotal/7)+'</td><td class="r mono">'+rm(k.grand)+'</td></tr></tbody></table></div>'+
+ '<div class="note">Estimates assume Malaysian passport holders. Borobudur and Prambanan charge foreign-visitor prices. Flights are indicative, use the Fare board for real quotes.</div></div>';
+};
+
+VIEWS.money=()=>{
+ const mo=money(),k=mo.k,c=S.cfg,N=7;
+ const toSpend=Math.max(0,k.grand-mo.out),toCollect=Math.max(0,k.pot-mo.inn);
+ const pct=k.pot?Math.min(100,mo.inn/k.pot*100):0;
+ const ml=monthsLeft();
+ const meOpts='<option value="">Choose name</option>'+MEMBERS.map(m=>'<option value="'+m.id+'"'+(m.id===ME?' selected':'')+'>'+esc(m.s)+'</option>').join('');
+ const crew=MEMBERS.map(m=>{const t=k.target(m),p=mo.paid[m.id]||0,rem=Math.max(0,t-p),pc=t?Math.min(100,p/t*100):0;
+  return '<div style="display:grid;grid-template-columns:150px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><div class="person">'+av(m.id)+'<div><b>'+esc(m.s)+'</b><div class="small muted">'+m.from+'</div></div></div>'+
+  '<div><div class="bar '+(pc>=100?'':'')+'"><i style="width:'+pc+'%"></i></div><div class="small muted" style="margin-top:3px">Paid '+rm(p)+' of '+rm(t)+' · Save about <b>'+rm(rem/ml)+'</b> a month</div></div><span class="chip '+(pc>=100?'ok':'warn')+'">'+(pc>=100?'Paid up':rm(rem)+' left')+'</span></div>'}).join('');
+ const catRows=CATS.filter(x=>k.planned[x]>0||mo.by[x]>0).map(x=>{const pl=k.planned[x],sp=mo.by[x]||0,w=pl?Math.min(100,sp/pl*100):(sp?100:0);
+  return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(x)+'</b><span class="mono small">'+rm(sp)+' spent of '+rm(pl)+' planned</span></div><div class="bar'+(sp>pl?' red':'')+'" style="margin-top:5px"><i style="width:'+w+'%"></i></div></div>'}).join('');
+ let list=S.ledger.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts||0)-(a.ts||0));
+ if(UI.filter!=='all')list=list.filter(e=>e.type===UI.filter);
+ const rows=list.length?list.map(e=>'<div class="ledger-row"><span class="dot '+(e.type==='in'?'':'out')+'"></span><div><b>'+(e.type==='in'?esc((MBY[e.who]||{s:'Group'}).s)+' paid in':esc(e.note||e.cat))+'</b><div class="small muted">'+esc(e.date)+' · '+esc(e.cat||'Contribution')+(e.type==='out'?' · '+(e.src==='own'?'paid personally':'from the fund'):'')+(e.type==='in'&&e.note?' · '+esc(e.note):'')+(e.cur==='IDR'?' · '+rp(e.amount):'')+' · <button class="linkbtn" data-act="del-ledger" data-id="'+esc(e.id)+'">remove</button></div></div><div class="amt '+e.type+'">'+(e.type==='in'?'+':'-')+rm(e.myr)+'</div></div>').join(''):'<div class="empty">Nothing recorded yet. Add the first contribution above.</div>';
+ return '<div class="stack">'+sectionHead('Expenses tracker','What we collected, what we spent, what is next','Record every contribution and every payment. Everyone sees the same numbers.')+
+ '<div class="grid g4">'+
+ '<div class="card stat t"><b>'+rm(mo.inn)+'</b><span>Collected so far ('+Math.round(pct)+'% of '+rm(k.pot)+')</span></div>'+
+ '<div class="card stat k"><b>'+rm(mo.out)+'</b><span>Spent so far, '+rm(mo.fund)+' from the fund</span></div>'+
+ '<div class="card stat '+(mo.cash<0?'k':'i')+'"><b>'+rm(mo.cash)+'</b><span>Cash in the fund right now</span></div>'+
+ '<div class="card stat s"><b>'+rm(toSpend)+'</b><span>Still to spend (all planned costs less spent)</span></div></div>'+
+ '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Fund progress</h3><span class="mono">Still to collect: <b>'+rm(toCollect)+'</b></span></div><div class="bar" style="margin:10px 0 6px;height:16px"><i style="width:'+pct+'%"></i></div>'+
+ '<p class="small muted">Deadline '+esc(c.deadline)+' · about '+ml+' months left. '+(c.pool?'Flights are pooled into the fund.':'Flights are bought personally and are not in the fund.')+'</p>'+
+ '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;align-items:center"><label class="l" for="m-dead" style="max-width:190px">Collect everything by<input type="date" id="m-dead" data-cfg="deadline" value="'+esc(c.deadline)+'"></label>'+
+ '<label style="display:flex;gap:8px;align-items:center;font-size:14px" for="m-pool"><input type="checkbox" id="m-pool" data-cfg="pool"'+(c.pool?' checked':'')+'> Pool flights into the group fund</label></div></div>'+
+ '<div class="card"><h3>Who has paid</h3><p class="muted small">Targets use the land cost'+(c.pool?' plus each person’s own flight':'')+'. Monthly figures count down to the deadline.</p>'+crew+'</div>'+
+ '<div class="grid g2"><div class="card"><h3>Record a contribution</h3><form class="f" data-form="pay" style="margin-top:8px"><label class="l" for="p-who">From<select id="p-who" required>'+meOpts+'</select></label><label class="l" for="p-amt">Amount<input type="number" id="p-amt" required min="0.01" step="0.01"></label><label class="l" for="p-cur">Currency<select id="p-cur"><option>MYR</option><option>IDR</option></select></label><label class="l" for="p-date">Date<input type="date" id="p-date" value="'+today()+'"></label><label class="l wide" for="p-note">Note<input type="text" id="p-note" placeholder="Bank transfer, cash, instalment 2"></label><div class="wide"><button class="btn" type="submit">Add contribution</button></div></form></div>'+
+ '<div class="card"><h3>Record an expense</h3><form class="f" data-form="exp" style="margin-top:8px"><label class="l wide" for="x-note">What was it<input type="text" id="x-note" required placeholder="Whoosh tickets for 7"></label><label class="l" for="x-cat">Category<select id="x-cat">'+CATS.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label class="l" for="x-amt">Amount<input type="number" id="x-amt" required min="0.01" step="0.01"></label><label class="l" for="x-cur">Currency<select id="x-cur"><option>MYR</option><option>IDR</option></select></label><label class="l" for="x-src">Paid from<select id="x-src"><option value="fund">The group fund</option><option value="own">Personally (not the fund)</option></select></label><label class="l" for="x-date">Date<input type="date" id="x-date" value="'+today()+'"></label><div class="wide"><button class="btn" type="submit">Add expense</button></div></form></div></div>'+
+ '<div class="card"><h3>Spent against plan</h3>'+catRows+'</div>'+
+ '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">Ledger</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg-ctl" role="group" aria-label="Filter">'+['all','in','out'].map(f=>'<button data-act="filter" data-f="'+f+'" aria-pressed="'+(UI.filter===f)+'">'+(f==='all'?'All':f==='in'?'Money in':'Money out')+'</button>').join('')+'</div><button class="btn sm ind" data-act="copy-money">Copy summary for the group chat</button></div></div><div style="margin-top:8px">'+rows+'</div></div></div>';
+};
+
+VIEWS.crew=()=>{
+ const mo=money();
+ return '<div class="stack">'+sectionHead('The crew','Seven travellers, three airports','Status updates as people fill the survey, book flights and pay in.')+
+ '<div class="grid g3">'+MEMBERS.map(m=>{const c=S.crew[m.id]||{},t=mo.k.target(m),p=mo.paid[m.id]||0;
+  return '<div class="card"><div class="person">'+av(m.id)+'<div><b>'+esc(m.s)+'</b><div class="small muted">'+esc(m.n)+'</div></div></div>'+
+  '<div class="chips" style="margin:12px 0 8px"><span class="chip">'+m.from+' to CGK</span><span class="chip '+(c.sv?'ok':'warn')+'">'+(c.sv?'Survey done':'Survey pending')+'</span><span class="chip '+(c.bk&&c.bk.status==='booked'?'ok':'warn')+'">'+(c.bk&&c.bk.status==='booked'?'Flight booked':'Flight open')+'</span></div>'+
+  '<div class="bar"><i style="width:'+(t?Math.min(100,p/t*100):0)+'%"></i></div><div class="small muted" style="margin-top:4px">Paid '+rm(p)+' of '+rm(t)+'</div>'+(c.bk&&c.bk.land?'<div class="small" style="margin-top:6px">Lands at CGK <b class="mono">'+esc(c.bk.land)+' WIB</b></div>':'')+'</div>'}).join('')+'</div></div>';
+};
+
+VIEWS.prep=()=>{
+ const tl=TIMELINE.map(t=>'<div class="checkrow'+(S.cfg.done[t.k]?' done':'')+'"><input type="checkbox" id="tl-'+t.k+'" data-act="toggle-done" data-k="'+t.k+'"'+(S.cfg.done[t.k]?' checked':'')+' aria-label="Mark done: '+esc(t.t)+'"><div><div class="when">'+esc(t.w)+'</div><div class="ct"><b>'+esc(t.t)+'</b></div><div class="small muted">'+esc(t.d)+'</div></div></div>').join('');
+ const pk=PACK.map((p,i)=>'<div class="checkrow'+(UI.pack[i]?' done':'')+'"><input type="checkbox" id="pk-'+i+'" data-act="toggle-pack" data-i="'+i+'"'+(UI.pack[i]?' checked':'')+' aria-label="Packed: '+esc(p)+'"><label class="ct" for="pk-'+i+'">'+esc(p)+'</label></div>').join('');
+ const ph=PHRASES.map(p=>'<tr><td><b>'+esc(p[0])+'</b></td><td>'+esc(p[1])+'</td><td class="muted">'+esc(p[2])+'</td></tr>').join('');
+ return '<div class="stack">'+sectionHead('Before you fly','Milestones, packing and know-how','Milestones are shared, so everyone sees what is done. The packing list is personal and stays on your device.')+
+ '<div class="grid g2"><div class="card"><h3>Trip milestones</h3>'+tl+'</div><div class="card"><h3>My packing list</h3>'+pk+'</div></div>'+
+ '<div class="grid g2"><div class="card"><h3>Weather in June</h3><p class="muted">Dry season. Jakarta 25 to 33 C and humid. Bandung and Lembang 17 to 27 C, bring a light jacket. Ciwidey highlands drop to about 12 C at dawn. Yogyakarta 23 to 33 C, strong sun at temples.</p>'+
+ '<h3 style="margin-top:16px">Money in Indonesia</h3><p class="muted">Pay by QRIS where shown. Many Malaysian bank apps scan QRIS through DuitNow cross-border, check yours before you fly. Keep Rupiah cash for markets, parking and tips. Exchange at authorised money changers, not at the airport counter.</p>'+
+ '<h3 style="margin-top:16px">Getting around</h3><p class="muted">Grab and Gojek work well in all three cities. In Jakarta use Bluebird taxis if the app price spikes. For day trips, a charter van with driver is cheaper than four apps.</p></div>'+
+ '<div class="card"><h3>Malay to Indonesian</h3><p class="muted small" style="margin-bottom:8px">Same roots, a few traps.</p><div class="tw"><table><thead><tr><th>Malay</th><th>Indonesia</th><th>Meaning</th></tr></thead><tbody>'+ph+'</tbody></table></div></div></div></div>';
+};
+
+/* ================= ROUTER ================= */
+const TABS=[['overview','Overview'],['flights','Flights'],['itinerary','Itinerary'],['moves','Trains and stays'],['budget','Budget'],['money','Money'],['crew','Crew'],['prep','Prep']];
+function cur(){const h=(location.hash||'').slice(1);return VIEWS[h]?h:'overview'}
+function render(){
+ const v=cur(),y=window.scrollY;
+ $('#tabs').innerHTML=TABS.map(t=>'<a href="#'+t[0]+'"'+(t[0]===v?' aria-current="page"':'')+'>'+t[1]+'</a>').join('');
+ $('#view').innerHTML=VIEWS[v]();
+ window.scrollTo(0,y);
+ tick();
+}
+let pending=false;
+function rerender(){const a=document.activeElement;if(a&&$('#view').contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'){pending=true;return}render()}
+document.addEventListener('focusout',()=>{if(!pending)return;setTimeout(()=>{const a=document.activeElement;if(!(a&&$('#view').contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))){pending=false;render()}},60)});
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+function tick(){const el=$('#cd-d');if(!el)return;let ms=tripStart-new Date();if(ms<0)ms=0;$('#cd-d').textContent=Math.floor(ms/864e5);$('#cd-h').textContent=Math.floor(ms%864e5/36e5);$('#cd-m').textContent=Math.floor(ms%36e5/6e4)}
+setInterval(tick,30000);
+
+/* ================= ACTIONS ================= */
+function saveCfg(){persist();if(DB)enqueue('cfg',()=>DB.doc('cfg/main').set(S.cfg))}
+function saveCrew(id){persist();if(DB)enqueue('crew'+id,()=>DB.doc('crew/'+id).set(S.crew[id]))}
+function addDoc(coll,obj){const id=uid();obj.id=id;S[coll].push(obj);persist();if(DB)enqueue(coll+id,()=>DB.collection(coll).doc(id).set(obj));rerender()}
+function delDoc(coll,id){S[coll]=S[coll].filter(x=>x.id!==id);persist();if(DB)enqueue(coll+id,()=>DB.collection(coll).doc(id).delete());rerender()}
+function needMe(v){if(!v){toast('Choose your name first.');return false}return true}
+const ACT={
+ 'goto-day':el=>{location.hash='#itinerary';setTimeout(()=>{const d=document.getElementById('day-'+el.dataset.day);if(d)d.scrollIntoView()},80)},
+ 'scroll-day':(el,e)=>{e.preventDefault();const d=document.getElementById('day-'+el.dataset.day);if(d)d.scrollIntoView()},
+ 'route':el=>{UI.route=el.dataset.r;render()},
+ 'filter':el=>{UI.filter=el.dataset.f;render()},
+ 'del-ledger':el=>delDoc('ledger',el.dataset.id),
+ 'del-quote':el=>delDoc('quotes',el.dataset.id),
+ 'vote':el=>{if(!needMe(ME))return;const q=S.quotes.find(x=>x.id===el.dataset.id);if(!q)return;const v=(q.votes||[]).slice();const i=v.indexOf(ME);if(i>=0)v.splice(i,1);else v.push(ME);q.votes=v;persist();if(DB)enqueue('quotes'+q.id,()=>DB.collection('quotes').doc(q.id).set(q));rerender()},
+ 'toggle-done':el=>{S.cfg.done[el.dataset.k]=el.checked;saveCfg();render()},
+ 'toggle-pack':el=>{UI.pack[el.dataset.i]=el.checked;lsSet('jbj-pack',UI.pack);render()},
+ 'copy-money':()=>{const m=money();const t='Trip fund update\nCollected: '+rm(m.inn)+' of '+rm(m.k.pot)+'\nSpent: '+rm(m.out)+'\nCash in fund: '+rm(m.cash)+'\nStill to collect: '+rm(Math.max(0,m.k.pot-m.inn))+'\nStill to spend: '+rm(Math.max(0,m.k.grand-m.out))+'\n\n'+MEMBERS.map(x=>x.s+': '+rm(m.paid[x.id]||0)+' / '+rm(m.k.target(x))).join('\n');copyText(t)},
+ 'copy-itin':()=>copyText('Jakarta, Bandung, Jogja 6 to 13 Jun 2027\n\n'+DAYS.map(d=>'Day '+d.n+' '+d.date+' - '+d.title+'\n'+d.slots.map(s=>'  '+s.t+'  '+s.h).join('\n')).join('\n\n'))
+};
+function copyText(t){try{navigator.clipboard.writeText(t).then(()=>toast('Copied. Paste it in the group chat.'),()=>toast('Copy was blocked. Select and copy manually.'))}catch(e){toast('Copy was blocked. Select and copy manually.')}}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.type==='checkbox')return;const f=ACT[el.dataset.act];if(f)f(el,e)});
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.dataset&&el.dataset.act&&el.type==='checkbox'){ACT[el.dataset.act](el,e);return}
+ if(el.dataset&&el.dataset.cfg){let v=el.type==='checkbox'?el.checked:(el.type==='number'?(parseFloat(el.value)||0):el.value);setPath(S.cfg,el.dataset.cfg,v);saveCfg();render()}
+ if(el.id==='me'){ME=el.value;lsSet('jbj-me',ME);render()}
+});
+const FORMS={
+ quote:()=>{const who=$('#q-who').value;if(!needMe(who))return;const link=$('#q-link').value.trim();
+  addDoc('quotes',{route:$('#q-route').value,airline:$('#q-air').value.trim(),price:+$('#q-price').value,out:$('#q-out').value.trim(),back:$('#q-back').value.trim(),stops:$('#q-stops').value,bag:$('#q-bag').value.trim(),link:safeUrl(link),note:$('#q-note').value.trim(),by:who,votes:[],ts:Date.now()});toast('Fare added.')},
+ survey:()=>{const w=$('#sv-who').value;if(!needMe(w))return;S.crew[w]=Object.assign({},S.crew[w],{sv:{arr:$('#sv-arr').value,ret:$('#sv-ret').value,bag:$('#sv-bag').value,budget:+$('#sv-budget').value||0,flex:$('#sv-flex').value}});saveCrew(w);rerender();toast('Saved. Thanks '+MBY[w].s+'.')},
+ booking:()=>{const w=$('#bk-who').value;if(!needMe(w))return;S.crew[w]=Object.assign({},S.crew[w],{bk:{status:$('#bk-status').value,land:$('#bk-land').value,back:$('#bk-back').value}});saveCrew(w);rerender();toast('Booking status saved.')},
+ pay:()=>{const w=$('#p-who').value;if(!needMe(w))return;const a=+$('#p-amt').value,cur=$('#p-cur').value;
+  addDoc('ledger',{type:'in',who:w,amount:a,cur,myr:cur==='IDR'?a/S.cfg.rate:a,cat:'Contribution',note:$('#p-note').value.trim(),date:$('#p-date').value||today(),ts:Date.now(),by:ME});toast('Contribution recorded.')},
+ exp:()=>{const a=+$('#x-amt').value,cur=$('#x-cur').value;
+  addDoc('ledger',{type:'out',amount:a,cur,myr:cur==='IDR'?a/S.cfg.rate:a,cat:$('#x-cat').value,note:$('#x-note').value.trim(),src:$('#x-src').value,date:$('#x-date').value||today(),ts:Date.now(),by:ME});toast('Expense recorded.')}
+};
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();FORMS[f.dataset.form]()});
+
+/* ================= STORE ================= */
+function meSelect(){$('#me').innerHTML='<option value="">Choose name</option>'+MEMBERS.map(m=>'<option value="'+m.id+'"'+(m.id===ME?' selected':'')+'>'+esc(m.s)+'</option>').join('')}
+function setSync(on){const s=$('#sync');s.className='sync'+(on?' on':'');s.querySelector('span').textContent=on?'Shared with the group':'This device only'}
+async function initStore(){
+ let db=null;
+ try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
+ if(!db)return;
+ DB=db;setSync(true);
+ const err=e=>{if(e&&e.code==='revoked')setSync(false)};
+ db.collection('ledger').onSnapshot(s=>{S.ledger=s.docs.map(d=>Object.assign({id:d.id},d.data()));rerender()},err);
+ db.collection('quotes').onSnapshot(s=>{S.quotes=s.docs.map(d=>Object.assign({id:d.id},d.data()));rerender()},err);
+ db.collection('crew').onSnapshot(s=>{const o={};s.docs.forEach(d=>{o[d.id]=d.data()});S.crew=o;rerender()},err);
+ db.doc('cfg/main').onSnapshot(s=>{if(s.exists){S.cfg=mergeCfg(s.data());rerender()}},err);
+}
+meSelect();render();setSync(false);initStore();
+</script>
+</body>
+</html>
