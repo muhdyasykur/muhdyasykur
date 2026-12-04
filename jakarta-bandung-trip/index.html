@@ -381,6 +381,12 @@ const local=lsGet('jbj-state',null);
 if(local){S.cfg=mergeCfg(local.cfg);S.ledger=local.ledger||[];S.quotes=local.quotes||[];S.crew=local.crew||{}}
 UI.pack=lsGet('jbj-pack',{});
 const ME='';let ADMIN=false;
+/* PIN lock: owner sign-in proves who you are, the PIN stops someone using your signed-in device. Stored as a salted PBKDF2 hash. */
+let OWNER=false,UNLOCKED=false,PINREC=null,PIN_REF=null,idleT=null,fails=0,lockUntil=0;
+const PIN_GEN='1';
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+async function hashPin(pin,saltB64){const salt=Uint8Array.from(atob(saltB64),c=>c.charCodeAt(0));const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},k,256))}
+const newSalt=()=>b64(crypto.getRandomValues(new Uint8Array(16)));
 function persist(){if(!DB)lsSet('jbj-state',{cfg:S.cfg,ledger:S.ledger,quotes:S.quotes,crew:S.crew})}
 
 /* ================= HELPERS ================= */
@@ -618,17 +624,23 @@ VIEWS.crew=()=>{
 };
 
 VIEWS.admin=()=>{
- const k=calc(),mo=money();
+ const mo=money();
  const nQ=S.quotes.length,nL=S.ledger.length,booked=MEMBERS.filter(m=>S.crew[m.id]&&S.crew[m.id].bk&&S.crew[m.id].bk.status==='booked').length;
- const lock='<div class="card noadm"><div class="eyebrow">Locked</div><h3>Admin area</h3><p class="muted" style="margin:6px 0 12px">Only Yasykur, the owner of this page, can edit. Sign in to claude.ai with the owner account and open the page from there, and this area unlocks by itself. Nobody else can unlock it, and no password is stored in the page.</p><a class="btn" href="https://claude.ai/artifact/GnigHwsWxzZVpCwkfLCC5V" target="_blank" rel="noopener">Open in claude.ai to sign in</a></div>';
- const panel='<div class="adm stack">'+
- '<div class="card"><div class="eyebrow" style="color:var(--ok)">Signed in</div><h3>Welcome, Yasykur</h3><p class="muted">You are the admin. Everyone else sees this page as view only. Your changes appear on their screens within seconds.</p></div>'+
+ const pinIn=(id,label)=>'<label class="l" for="'+id+'">'+label+'<input type="password" id="'+id+'" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" required style="letter-spacing:.3em;font-family:var(--f-mono)"></label>';
+ let gate='';
+ if(!OWNER)gate='<div class="card"><div class="eyebrow">Locked</div><h3>Admin area</h3><p class="muted" style="margin:6px 0 12px">Only Yasykur, the owner of this page, can edit. Sign in to claude.ai with the owner account and open the page from there. Then enter your PIN to unlock.</p><a class="btn" href="https://claude.ai/artifact/GnigHwsWxzZVpCwkfLCC5V" target="_blank" rel="noopener">Open in claude.ai to sign in</a></div>';
+ else if(!PINREC)gate='<div class="card"><div class="eyebrow">First time</div><h3>Create your admin PIN</h3><p class="muted small" style="margin:4px 0 10px">4 to 8 digits. You enter it each time you open the page. Do not reuse a bank PIN.</p><form class="f" data-form="pinset" style="max-width:420px">'+pinIn('pn-a','New PIN')+pinIn('pn-b','Repeat PIN')+'<div class="wide"><button class="btn" type="submit">Save PIN and unlock</button></div></form></div>';
+ else if(!UNLOCKED)gate='<div class="card" style="max-width:480px"><div class="eyebrow">Locked</div><h3>Enter admin PIN</h3><p class="muted small" style="margin:4px 0 10px">Hi Yasykur. Editing stays off until you unlock. Five wrong tries lock it for a minute.</p><form class="f" data-form="pinenter">'+pinIn('pn-in','PIN')+'<div><button class="btn" type="submit">Unlock</button></div></form><p class="small muted" style="margin-top:10px">Forgot the PIN? Ask Claude in your coding session to reset it.</p></div>';
+ if(!ADMIN)return '<div class="stack">'+sectionHead('Admin','Control room')+gate+'</div>';
+ const panel='<div class="stack">'+
+ '<div class="card"><div class="eyebrow" style="color:var(--ok)">Unlocked</div><h3>Welcome, Yasykur</h3><p class="muted">You are the admin. Everyone else sees this page as view only. Your changes reach their screens within seconds. It locks again after 5 minutes of no activity.</p><p style="margin-top:12px"><button class="btn sm ind" data-act="lock">Lock now</button></p></div>'+
  '<div class="grid g4"><div class="card stat t"><b>'+rm(mo.inn)+'</b><span>Collected</span></div><div class="card stat k"><b>'+rm(mo.out)+'</b><span>Spent</span></div><div class="card stat s"><b>'+nQ+'</b><span>Fares posted</span></div><div class="card stat i"><b>'+booked+' / 7</b><span>Flights booked</span></div></div>'+
  '<div class="card"><h3>Quick actions</h3><div class="chips" style="margin-top:10px"><a class="btn sm" href="#money">Record a payment</a><a class="btn sm" href="#flights">Add a fare</a><a class="btn sm ind" href="#flights">Booking status</a><a class="btn sm ind" href="#budget">Edit budget</a><a class="btn sm ghost" href="#prep">Tick milestones</a></div></div>'+
- '<div class="card"><h3>Share checklist</h3><div class="checkrow"><div>1. Click Share on claude.ai</div></div><div class="checkrow"><div>2. Invite the six members as <b>Viewers</b></div></div><div class="checkrow"><div>3. Never give anyone Contributor or Editor, the page is already locked to you but keep it simple</div></div></div>'+
+ '<div class="card"><h3>Share checklist</h3><div class="checkrow"><div>1. Click Share on claude.ai</div></div><div class="checkrow"><div>2. Invite the six members as <b>Viewers</b></div></div><div class="checkrow"><div>3. Do not make anyone a Contributor or Editor</div></div></div>'+
  '<div class="card"><h3>Backup and restore</h3><p class="muted small" style="margin:4px 0 10px">Copy all data ('+nL+' ledger entries, '+nQ+' fares) as text and keep it safe. Restoring adds and overwrites entries, it does not delete.</p><button class="btn sm ind" data-act="export">Copy backup</button>'+
- '<form class="f" data-form="import" style="margin-top:12px"><label class="l wide" for="im-json">Paste a backup to restore<textarea id="im-json" rows="4" placeholder="Paste backup text here"></textarea></label><div class="wide"><button class="btn sm" type="submit">Restore backup</button></div></form></div></div>';
- return '<div class="stack">'+sectionHead('Admin','Control room')+lock+panel+'</div>';
+ '<form class="f" data-form="import" style="margin-top:12px"><label class="l wide" for="im-json">Paste a backup to restore<textarea id="im-json" rows="4" placeholder="Paste backup text here"></textarea></label><div class="wide"><button class="btn sm" type="submit">Restore backup</button></div></form></div>'+
+ '<div class="card"><h3>Change PIN</h3><form class="f" data-form="pinchg" style="max-width:520px;margin-top:8px">'+pinIn('pc-old','Current PIN')+pinIn('pc-new','New PIN')+'<div class="wide"><button class="btn sm" type="submit">Change PIN</button></div></form></div></div>';
+ return '<div class="stack">'+sectionHead('Admin','Control room')+panel+'</div>';
 };
 VIEWS.prep=()=>{
  const tl=TIMELINE.map(t=>'<div class="checkrow'+(S.cfg.done[t.k]?' done':'')+'"><input type="checkbox" id="tl-'+t.k+'" data-act="toggle-done" data-k="'+t.k+'"'+(S.cfg.done[t.k]?' checked':'')+' aria-label="Mark done: '+esc(t.t)+'"><div><div class="when">'+esc(t.w)+'</div><div class="ct"><b>'+esc(t.t)+'</b></div><div class="small muted">'+esc(t.d)+'</div></div></div>').join('');
@@ -668,6 +680,10 @@ function saveCrew(id){persist();if(DB)enqueue('crew'+id,()=>DB.doc('crew/'+id).s
 function addDoc(coll,obj){const id=uid();obj.id=id;S[coll].push(obj);persist();if(DB)enqueue(coll+id,()=>DB.collection(coll).doc(id).set(obj));rerender()}
 function delDoc(coll,id){S[coll]=S[coll].filter(x=>x.id!==id);persist();if(DB)enqueue(coll+id,()=>DB.collection(coll).doc(id).delete());rerender()}
 function needMe(v){if(!ADMIN){toast('View only. Yasykur manages this page.');return false}if(!v){toast('Choose a name first.');return false}return true}
+async function savePinRec(rec){if(PIN_REF)await PIN_REF.set(rec);else lsSet('jbj-pin'+PIN_GEN,rec);PINREC=rec}
+function refreshAdmin(){ADMIN=OWNER&&UNLOCKED;setSync(!!DB);armIdle();render()}
+function armIdle(){clearTimeout(idleT);if(ADMIN)idleT=setTimeout(()=>{UNLOCKED=false;refreshAdmin();toast('Admin locked after 5 minutes idle.')},300000)}
+['click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(ADMIN)armIdle()}));
 function needAdmin(){if(!ADMIN){toast('View only. Yasykur manages this page.');return false}return true}
 const ACT={
  'goto-day':el=>{location.hash='#itinerary';setTimeout(()=>{const d=document.getElementById('day-'+el.dataset.day);if(d)d.scrollIntoView()},80)},
@@ -680,6 +696,7 @@ const ACT={
  'toggle-done':el=>{if(!needAdmin()){el.checked=!el.checked;return}S.cfg.done[el.dataset.k]=el.checked;saveCfg();render()},
  'toggle-pack':el=>{UI.pack[el.dataset.i]=el.checked;lsSet('jbj-pack',UI.pack);render()},
  'copy-money':()=>{const m=money();const t='Trip fund update\nCollected: '+rm(m.inn)+' of '+rm(m.k.pot)+'\nSpent: '+rm(m.out)+'\nCash in fund: '+rm(m.cash)+'\nStill to collect: '+rm(Math.max(0,m.k.pot-m.inn))+'\nStill to spend: '+rm(Math.max(0,m.k.grand-m.out))+'\n\n'+MEMBERS.map(x=>x.s+': '+rm(m.paid[x.id]||0)+' / '+rm(m.k.target(x))).join('\n');copyText(t)},
+ 'lock':()=>{UNLOCKED=false;refreshAdmin();toast('Admin locked.')},
  'export':()=>{if(needAdmin())copyText(JSON.stringify({cfg:S.cfg,ledger:S.ledger,quotes:S.quotes,crew:S.crew}))},
  'copy-itin':()=>copyText('Jakarta, Bandung, Jogja 6 to 13 Jun 2027\n\n'+DAYS.map(d=>'Day '+d.n+' '+d.date+' - '+d.title+'\n'+d.slots.map(s=>'  '+s.t+'  '+s.h).join('\n')).join('\n\n'))
 };
@@ -699,7 +716,14 @@ const FORMS={
   S.ledger=fix(o.ledger);S.quotes=fix(o.quotes);S.crew=(o.crew&&typeof o.crew==='object')?o.crew:{};persist();
   if(DB){saveCfg();S.ledger.forEach(e=>enqueue('ledger'+e.id,()=>DB.collection('ledger').doc(e.id).set(e)));S.quotes.forEach(e=>enqueue('quotes'+e.id,()=>DB.collection('quotes').doc(e.id).set(e)));Object.keys(S.crew).forEach(id=>saveCrew(id))}
   rerender();toast('Backup restored.')},
- booking:()=>{const w=$('#bk-who').value;if(!needMe(w))return;S.crew[w]=Object.assign({},S.crew[w],{bk:{status:$('#bk-status').value,land:$('#bk-land').value,back:$('#bk-back').value}});saveCrew(w);rerender();toast('Booking status saved.')},
+ pinset:async()=>{if(!OWNER)return;const a=$('#pn-a').value,b=$('#pn-b').value;if(!/^\d{4,8}$/.test(a)){toast('Use 4 to 8 digits.');return}if(a!==b){toast('The two PINs do not match.');return}if(!(window.crypto&&crypto.subtle)){toast('This browser cannot store a PIN securely.');return}
+  try{const salt=newSalt();await savePinRec({salt,hash:await hashPin(a,salt)});UNLOCKED=true;refreshAdmin();toast('PIN saved. Admin unlocked.')}catch(e){toast('Could not save the PIN. Try again.')}},
+ pinenter:async()=>{if(!OWNER||!PINREC)return;if(Date.now()<lockUntil){toast('Too many tries. Wait '+Math.ceil((lockUntil-Date.now())/1000)+' seconds.');return}
+  const h=await hashPin($('#pn-in').value,PINREC.salt);if(h===PINREC.hash){fails=0;UNLOCKED=true;refreshAdmin();toast('Admin unlocked.')}else{fails++;if(fails>=5){lockUntil=Date.now()+60000;fails=0;toast('Wrong PIN. Locked for 60 seconds.')}else toast('Wrong PIN. '+(5-fails)+' tries left.');$('#pn-in').value=''}},
+ pinchg:async()=>{if(!ADMIN||!PINREC)return;const n=$('#pc-new').value;if(!/^\d{4,8}$/.test(n)){toast('Use 4 to 8 digits.');return}
+  if(await hashPin($('#pc-old').value,PINREC.salt)!==PINREC.hash){toast('Current PIN is wrong.');return}
+  try{const salt=newSalt();await savePinRec({salt,hash:await hashPin(n,salt)});toast('PIN changed.');$('#pc-old').value='';$('#pc-new').value=''}catch(e){toast('Could not save the PIN. Try again.')}},
+ booking:async()=>{const w=$('#bk-who').value;if(!needMe(w))return;S.crew[w]=Object.assign({},S.crew[w],{bk:{status:$('#bk-status').value,land:$('#bk-land').value,back:$('#bk-back').value}});saveCrew(w);rerender();toast('Booking status saved.')},
  pay:()=>{const w=$('#p-who').value;if(!needMe(w))return;const a=+$('#p-amt').value,cur=$('#p-cur').value;
   addDoc('ledger',{type:'in',who:w,amount:a,cur,myr:cur==='IDR'?a/S.cfg.rate:a,cat:'Contribution',note:$('#p-note').value.trim(),date:$('#p-date').value||today(),ts:Date.now(),by:ME});toast('Contribution recorded.')},
  exp:()=>{if(!needAdmin())return;const a=+$('#x-amt').value,cur=$('#x-cur').value;
@@ -708,13 +732,13 @@ const FORMS={
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();FORMS[f.dataset.form]()});
 
 /* ================= STORE ================= */
-function setSync(on){const s=$('#sync');s.className='sync'+(on?' on':'');s.querySelector('span').textContent=ADMIN?(on?'Admin':'Admin, this device only'):'View only'}
+function setSync(on){const s=$('#sync');s.className='sync'+(on?' on':'');s.querySelector('span').textContent=ADMIN?(on?'Admin unlocked':'Admin, this device only'):(OWNER?'Locked. Open Admin':'View only')}
 async function initStore(){
  let db=null;
  try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
  if(!db)return;
  DB=db;
- try{const u=await window.claude.use('user');ADMIN=!!(u&&u.isOwner&&await u.isOwner())}catch(e){ADMIN=false}
+ try{const u=await window.claude.use('user');OWNER=!!(u&&u.isOwner&&await u.isOwner());if(OWNER){const id=await u.id();if(id){PIN_REF=db.doc('data/users/'+id+'/pin'+PIN_GEN);const sn=await PIN_REF.get();PINREC=sn.exists?sn.data():null}}}catch(e){OWNER=false}
  setSync(true);render();
  const err=e=>{if(e&&e.code==='revoked')setSync(false)};
  db.collection('ledger').onSnapshot(s=>{S.ledger=s.docs.map(d=>Object.assign({id:d.id},d.data()));rerender()},err);
@@ -724,7 +748,7 @@ async function initStore(){
 }
 render();setSync(false);initStore();
 /* local preview (file or no storage): allow editing only with ?admin */
-if(!(window.claude&&window.claude.use)&&/admin/.test(location.search)){ADMIN=true;setSync(false);render()}
+if(!(window.claude&&window.claude.use)&&/admin/.test(location.search)){OWNER=true;PINREC=lsGet('jbj-pin'+PIN_GEN,null);setSync(false);render()}
 </script>
 </body>
 </html>
