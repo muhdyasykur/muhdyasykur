@@ -617,6 +617,19 @@ VIEWS.crew=()=>{
   '<div class="bar"><i style="width:'+(t?Math.min(100,p/t*100):0)+'%"></i></div><div class="small muted" style="margin-top:4px">Paid '+rm(p)+' of '+rm(t)+'</div>'+(c.bk&&c.bk.land?'<div class="small" style="margin-top:6px">Lands at CGK <b class="mono">'+esc(c.bk.land)+' WIB</b></div>':'')+'</div>'}).join('')+'</div></div>';
 };
 
+VIEWS.admin=()=>{
+ const k=calc(),mo=money();
+ const nQ=S.quotes.length,nL=S.ledger.length,booked=MEMBERS.filter(m=>S.crew[m.id]&&S.crew[m.id].bk&&S.crew[m.id].bk.status==='booked').length;
+ const lock='<div class="card noadm"><div class="eyebrow">Locked</div><h3>Admin area</h3><p class="muted" style="margin:6px 0 12px">Only Yasykur, the owner of this page, can edit. Sign in to claude.ai with the owner account and open the page from there, and this area unlocks by itself. Nobody else can unlock it, and no password is stored in the page.</p><a class="btn" href="https://claude.ai/artifact/GnigHwsWxzZVpCwkfLCC5V" target="_blank" rel="noopener">Open in claude.ai to sign in</a></div>';
+ const panel='<div class="adm stack">'+
+ '<div class="card"><div class="eyebrow" style="color:var(--ok)">Signed in</div><h3>Welcome, Yasykur</h3><p class="muted">You are the admin. Everyone else sees this page as view only. Your changes appear on their screens within seconds.</p></div>'+
+ '<div class="grid g4"><div class="card stat t"><b>'+rm(mo.inn)+'</b><span>Collected</span></div><div class="card stat k"><b>'+rm(mo.out)+'</b><span>Spent</span></div><div class="card stat s"><b>'+nQ+'</b><span>Fares posted</span></div><div class="card stat i"><b>'+booked+' / 7</b><span>Flights booked</span></div></div>'+
+ '<div class="card"><h3>Quick actions</h3><div class="chips" style="margin-top:10px"><a class="btn sm" href="#money">Record a payment</a><a class="btn sm" href="#flights">Add a fare</a><a class="btn sm ind" href="#flights">Booking status</a><a class="btn sm ind" href="#budget">Edit budget</a><a class="btn sm ghost" href="#prep">Tick milestones</a></div></div>'+
+ '<div class="card"><h3>Share checklist</h3><div class="checkrow"><div>1. Click Share on claude.ai</div></div><div class="checkrow"><div>2. Invite the six members as <b>Viewers</b></div></div><div class="checkrow"><div>3. Never give anyone Contributor or Editor, the page is already locked to you but keep it simple</div></div></div>'+
+ '<div class="card"><h3>Backup and restore</h3><p class="muted small" style="margin:4px 0 10px">Copy all data ('+nL+' ledger entries, '+nQ+' fares) as text and keep it safe. Restoring adds and overwrites entries, it does not delete.</p><button class="btn sm ind" data-act="export">Copy backup</button>'+
+ '<form class="f" data-form="import" style="margin-top:12px"><label class="l wide" for="im-json">Paste a backup to restore<textarea id="im-json" rows="4" placeholder="Paste backup text here"></textarea></label><div class="wide"><button class="btn sm" type="submit">Restore backup</button></div></form></div></div>';
+ return '<div class="stack">'+sectionHead('Admin','Control room')+lock+panel+'</div>';
+};
 VIEWS.prep=()=>{
  const tl=TIMELINE.map(t=>'<div class="checkrow'+(S.cfg.done[t.k]?' done':'')+'"><input type="checkbox" id="tl-'+t.k+'" data-act="toggle-done" data-k="'+t.k+'"'+(S.cfg.done[t.k]?' checked':'')+' aria-label="Mark done: '+esc(t.t)+'"><div><div class="when">'+esc(t.w)+'</div><div class="ct"><b>'+esc(t.t)+'</b></div><div class="small muted">'+esc(t.d)+'</div></div></div>').join('');
  const pk=PACK.map((p,i)=>'<div class="checkrow'+(UI.pack[i]?' done':'')+'"><input type="checkbox" id="pk-'+i+'" data-act="toggle-pack" data-i="'+i+'"'+(UI.pack[i]?' checked':'')+' aria-label="Packed: '+esc(p)+'"><label class="ct" for="pk-'+i+'">'+esc(p)+'</label></div>').join('');
@@ -630,13 +643,14 @@ VIEWS.prep=()=>{
 };
 
 /* ================= ROUTER ================= */
-const TABS=[['overview','Overview'],['flights','Flights'],['itinerary','Itinerary'],['moves','Trains and stays'],['budget','Budget'],['money','Money'],['crew','Crew'],['prep','Prep']];
+const TABS=[['overview','Overview'],['flights','Flights'],['itinerary','Itinerary'],['moves','Trains and stays'],['budget','Budget'],['money','Money'],['crew','Crew'],['prep','Prep'],['admin','Admin']];
 function cur(){const h=(location.hash||'').slice(1);return VIEWS[h]?h:'overview'}
 function render(){
  const v=cur(),y=window.scrollY;
  $('#tabs').innerHTML=TABS.map(t=>'<a href="#'+t[0]+'"'+(t[0]===v?' aria-current="page"':'')+'>'+t[1]+'</a>').join('');
  $('#view').innerHTML=VIEWS[v]();
  if(!ADMIN)$('#view').querySelectorAll('.adm').forEach(e=>e.remove());
+ if(ADMIN)$('#view').querySelectorAll('.noadm').forEach(e=>e.remove());
  $('#view').querySelectorAll('[data-cfg],[data-act=toggle-done]').forEach(e=>{if(!ADMIN)e.disabled=true});
  window.scrollTo(0,y);
  tick();
@@ -666,6 +680,7 @@ const ACT={
  'toggle-done':el=>{if(!needAdmin()){el.checked=!el.checked;return}S.cfg.done[el.dataset.k]=el.checked;saveCfg();render()},
  'toggle-pack':el=>{UI.pack[el.dataset.i]=el.checked;lsSet('jbj-pack',UI.pack);render()},
  'copy-money':()=>{const m=money();const t='Trip fund update\nCollected: '+rm(m.inn)+' of '+rm(m.k.pot)+'\nSpent: '+rm(m.out)+'\nCash in fund: '+rm(m.cash)+'\nStill to collect: '+rm(Math.max(0,m.k.pot-m.inn))+'\nStill to spend: '+rm(Math.max(0,m.k.grand-m.out))+'\n\n'+MEMBERS.map(x=>x.s+': '+rm(m.paid[x.id]||0)+' / '+rm(m.k.target(x))).join('\n');copyText(t)},
+ 'export':()=>{if(needAdmin())copyText(JSON.stringify({cfg:S.cfg,ledger:S.ledger,quotes:S.quotes,crew:S.crew}))},
  'copy-itin':()=>copyText('Jakarta, Bandung, Jogja 6 to 13 Jun 2027\n\n'+DAYS.map(d=>'Day '+d.n+' '+d.date+' - '+d.title+'\n'+d.slots.map(s=>'  '+s.t+'  '+s.h).join('\n')).join('\n\n'))
 };
 function copyText(t){try{navigator.clipboard.writeText(t).then(()=>toast('Copied. Paste it in the group chat.'),()=>toast('Copy was blocked. Select and copy manually.'))}catch(e){toast('Copy was blocked. Select and copy manually.')}}
@@ -678,6 +693,12 @@ document.addEventListener('change',e=>{
 const FORMS={
  quote:()=>{if(!needAdmin())return;const who='';const link=$('#q-link').value.trim();
   addDoc('quotes',{route:$('#q-route').value,airline:$('#q-air').value.trim(),price:+$('#q-price').value,out:$('#q-out').value.trim(),back:$('#q-back').value.trim(),stops:$('#q-stops').value,bag:$('#q-bag').value.trim(),link:safeUrl(link),note:$('#q-note').value.trim(),by:who,picked:false,ts:Date.now()});toast('Fare added.')},
+ import:()=>{if(!needAdmin())return;let o;try{o=JSON.parse($('#im-json').value)}catch(e){toast('That is not valid backup text.');return}
+  if(!o||typeof o!=='object'){toast('That is not valid backup text.');return}
+  S.cfg=mergeCfg(o.cfg);const fix=a=>(Array.isArray(a)?a:[]).map(x=>Object.assign({id:uid()},x));
+  S.ledger=fix(o.ledger);S.quotes=fix(o.quotes);S.crew=(o.crew&&typeof o.crew==='object')?o.crew:{};persist();
+  if(DB){saveCfg();S.ledger.forEach(e=>enqueue('ledger'+e.id,()=>DB.collection('ledger').doc(e.id).set(e)));S.quotes.forEach(e=>enqueue('quotes'+e.id,()=>DB.collection('quotes').doc(e.id).set(e)));Object.keys(S.crew).forEach(id=>saveCrew(id))}
+  rerender();toast('Backup restored.')},
  booking:()=>{const w=$('#bk-who').value;if(!needMe(w))return;S.crew[w]=Object.assign({},S.crew[w],{bk:{status:$('#bk-status').value,land:$('#bk-land').value,back:$('#bk-back').value}});saveCrew(w);rerender();toast('Booking status saved.')},
  pay:()=>{const w=$('#p-who').value;if(!needMe(w))return;const a=+$('#p-amt').value,cur=$('#p-cur').value;
   addDoc('ledger',{type:'in',who:w,amount:a,cur,myr:cur==='IDR'?a/S.cfg.rate:a,cat:'Contribution',note:$('#p-note').value.trim(),date:$('#p-date').value||today(),ts:Date.now(),by:ME});toast('Contribution recorded.')},
