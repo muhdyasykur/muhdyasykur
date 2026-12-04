@@ -217,8 +217,6 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 30px}
 <header class="top">
   <div class="wrap">
     <div class="brand"><i></i>JKT · BDG · YK 2027</div>
-    <div class="who"><label for="me">I am</label>
-      <select id="me" aria-label="Who are you"></select></div>
     <div class="sync" id="sync"><b></b><span>This device only</span></div>
   </div>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
@@ -382,7 +380,7 @@ function mergeCfg(x){const o=JSON.parse(JSON.stringify(DEF));if(x&&typeof x==='o
 const local=lsGet('jbj-state',null);
 if(local){S.cfg=mergeCfg(local.cfg);S.ledger=local.ledger||[];S.quotes=local.quotes||[];S.crew=local.crew||{}}
 UI.pack=lsGet('jbj-pack',{});
-let ME=lsGet('jbj-me','');
+const ME='';let ADMIN=false;
 function persist(){if(!DB)lsSet('jbj-state',{cfg:S.cfg,ledger:S.ledger,quotes:S.quotes,crew:S.crew})}
 
 /* ================= HELPERS ================= */
@@ -446,7 +444,7 @@ function sectionHead(eye,title,lead){return '<div class="sec-h"><div><div class=
 
 VIEWS.overview=()=>{
  const k=calc(),mo=money();
- const surveys=MEMBERS.filter(m=>S.crew[m.id]&&S.crew[m.id].sv).length;
+ const landed=MEMBERS.filter(m=>S.crew[m.id]&&S.crew[m.id].bk&&S.crew[m.id].bk.land).length;
  const booked=MEMBERS.filter(m=>S.crew[m.id]&&S.crew[m.id].bk&&S.crew[m.id].bk.status==='booked').length;
  const doneN=TIMELINE.filter(t=>S.cfg.done[t.k]).length;
  const pct=mo.k.pot?Math.min(100,mo.inn/mo.k.pot*100):0;
@@ -470,7 +468,7 @@ VIEWS.overview=()=>{
  '<div class="grid g4">'+
  '<div class="card stat k"><b>'+rm(k.landPP)+'</b><span>Land cost per person (estimate). Flights extra.</span></div>'+
  '<div class="card stat t"><b>'+Math.round(pct)+'%</b><span>'+rm(mo.inn)+' collected of '+rm(mo.k.pot)+'</span></div>'+
- '<div class="card stat s"><b>'+booked+' / 7</b><span>flights booked · '+surveys+' / 7 survey answers</span></div>'+
+ '<div class="card stat s"><b>'+booked+' / 7</b><span>flights booked · '+landed+' / 7 landing times known</span></div>'+
  '<div class="card stat i"><b>'+doneN+' / '+TIMELINE.length+'</b><span>trip milestones done</span></div></div>'+
  '<div class="grid g2">'+
  '<div class="card"><h3>What’s next</h3><p class="muted small" style="margin-bottom:8px">First three open milestones.</p>'+
@@ -479,7 +477,7 @@ VIEWS.overview=()=>{
  '<div class="card"><h3>The crew</h3><div class="stack" style="gap:8px;margin-top:6px">'+
  MEMBERS.map(m=>'<div class="person">'+av(m.id)+'<div><b>'+esc(m.s)+'</b> <span class="chip">'+m.from+'</span></div></div>').join('')+
  '</div></div></div>'+
- '<div class="note"><b>Privacy:</b> IC and passport numbers and birth dates are not on this page. Type them directly into airline and train booking forms.</div>'+
+ '<div class="note"><b>Privacy:</b> This page is view-only for the group. IC and passport numbers and birth dates are not on this page. Type them directly into airline and train booking forms.</div>'+
  '</div>';
 };
 
@@ -489,9 +487,7 @@ VIEWS.flights=()=>{
  const gf='https://www.google.com/travel/flights?q='+encodeURIComponent('Flights from '+code+' to CGK on 2027-06-06 through 2027-06-13');
  const qs=S.quotes.filter(q=>q.route===code).slice().sort((a,b)=>(+a.price||0)-(+b.price||0));
  const cheapest=qs.length?qs[0].id:'';
- const fav=qs.slice().sort((a,b)=>(b.votes||[]).length-(a.votes||[]).length)[0];
- const favId=fav&&(fav.votes||[]).length?fav.id:'';
- const meOpts='<option value="">Choose name</option>'+MEMBERS.map(m=>'<option value="'+m.id+'"'+(m.id===ME?' selected':'')+'>'+esc(m.s)+'</option>').join('');
+  const meOpts='<option value="">Choose name</option>'+MEMBERS.map(m=>'<option value="'+m.id+'"'+(m.id===ME?' selected':'')+'>'+esc(m.s)+'</option>').join('');
  const tabs='<div class="seg-ctl" role="group" aria-label="Departure point">'+Object.keys(ROUTES).map(c=>'<button data-act="route" data-r="'+c+'" aria-pressed="'+(c===code)+'">'+c+'</button>').join('')+'</div>';
  // planner
  const lands=MEMBERS.map(m=>({m,t:S.crew[m.id]&&S.crew[m.id].bk&&S.crew[m.id].bk.land})).filter(x=>x.t);
@@ -503,22 +499,20 @@ VIEWS.flights=()=>{
   planner='<div class="note" style="margin-bottom:12px"><b>Meet at CGK by '+hm(meet)+'</b> (last landing '+hm(last)+' plus 90 minutes for bags and immigration). Longest wait: '+esc((lands.slice().sort((a,b)=>mins(a.t)-mins(b.t))[0]).m.s)+', '+Math.floor((meet-mins(lands.slice().sort((a,b)=>mins(a.t)-mins(b.t))[0].t))/60)+'h '+((meet-mins(lands.slice().sort((a,b)=>mins(a.t)-mins(b.t))[0].t))%60)+'m.</div>'+
   '<div class="stack" style="gap:8px">'+lands.sort((a,b)=>mins(a.t)-mins(b.t)).map(x=>'<div style="display:grid;grid-template-columns:auto 1fr 70px;gap:10px;align-items:center"><div class="person">'+av(x.m.id)+'<b>'+esc(x.m.s)+'</b></div><div class="bar"><i style="width:'+Math.max(6,100-(last-mins(x.t))/6)+'%"></i></div><span class="mono small">'+esc(x.t)+' WIB</span></div>').join('')+'</div>';
  }
- const survRows=MEMBERS.map(m=>{const c=S.crew[m.id]||{},s=c.sv,b=c.bk;return '<tr><td><div class="person">'+av(m.id)+'<b>'+esc(m.s)+'</b></div></td><td>'+m.from+'</td><td>'+(s?esc(s.arr):'<span class="chip warn">Waiting</span>')+'</td><td>'+(s?esc(s.bag):'')+'</td><td class="r">'+(s&&s.budget?rm(s.budget):'')+'</td><td>'+(b?'<span class="chip '+(b.status==='booked'?'ok':'warn')+'">'+esc(b.status==='booked'?'Booked':b.status==='watch'?'Watching fares':'Not yet')+'</span>':'<span class="chip">Not yet</span>')+'</td><td class="mono">'+(b&&b.land?esc(b.land):'')+'</td></tr>'}).join('');
- const avg=(from)=>{const a=MEMBERS.filter(m=>m.from===from&&S.crew[m.id]&&S.crew[m.id].sv&&S.crew[m.id].sv.budget).map(m=>+S.crew[m.id].sv.budget);return a.length?rm(a.reduce((x,y)=>x+y,0)/a.length):'no answers yet'};
- return '<div class="stack">'+sectionHead('Ticketing survey','Flights from three cities, one landing','Everyone lands at Soekarno-Hatta (CGK) on <b>Sun 6 Jun 2027</b> and flies home <b>Sun 13 Jun</b>. Share fares you find, vote, and tell us when you land.')+
+ const survRows=MEMBERS.map(m=>{const b=(S.crew[m.id]||{}).bk;return '<tr><td><div class="person">'+av(m.id)+'<b>'+esc(m.s)+'</b></div></td><td>'+m.from+'</td><td>'+(b?'<span class="chip '+(b.status==='booked'?'ok':'warn')+'">'+esc(b.status==='booked'?'Booked':b.status==='watch'?'Watching fares':'Not yet')+'</span>':'<span class="chip">Not yet</span>')+'</td><td class="mono">'+(b&&b.land?esc(b.land)+' WIB':'')+'</td><td class="mono">'+(b&&b.back?esc(b.back)+' WIB':'')+'</td></tr>'}).join('');
+  return '<div class="stack">'+sectionHead('Ticketing','Flights from three cities, one landing','Everyone lands at Soekarno-Hatta (CGK) on <b>Sun 6 Jun 2027</b> and flies home <b>Sun 13 Jun</b>. Yasykur posts the fares and booking status here.')+
  tabs+
  '<div class="ticket"><div class="main"><div class="tlabel">Outbound 6 Jun · return 13 Jun · '+esc(r.names)+'</div>'+
  '<div class="codes"><span>'+code+'</span><i></i><span>CGK</span></div>'+
  '<p class="muted" style="margin-top:8px">'+esc(r.city)+' ('+esc(r.airport)+') to Jakarta. '+esc(r.note)+'</p>'+
  '<div class="chips" style="margin-top:10px"><a class="btn sm" href="'+sky+'" target="_blank" rel="noopener">Skyscanner</a><a class="btn sm ghost" href="'+gf+'" target="_blank" rel="noopener">Google Flights</a><a class="btn sm ghost" href="https://www.airasia.com/" target="_blank" rel="noopener">AirAsia</a><a class="btn sm ghost" href="https://www.agoda.com/flights" target="_blank" rel="noopener">Agoda flights</a></div></div>'+
- '<div class="stub"><div class="tlabel">Typical fare</div><b class="num" style="font-family:var(--f-display);font-size:20px">'+esc(r.range)+'</b><div class="tlabel" style="margin-top:6px">Routing</div><b>'+esc(r.stops)+'</b><div class="tlabel" style="margin-top:6px">Crew budget avg</div><b>'+avg(code)+'</b></div></div>'+
- '<div class="card"><h3>Fare board for '+code+' to CGK</h3><p class="muted small" style="margin-bottom:10px">Add what you find. Cheapest and most voted rise to the top.</p>'+
- (qs.length?qs.map(q=>{const v=(q.votes||[]);const link=safeUrl(q.link);return '<div class="ledger-row" style="grid-template-columns:1fr auto"><div><b>'+esc(q.airline)+'</b> '+(q.id===cheapest?'<span class="chip ok">Cheapest</span> ':'')+(q.id===favId?'<span class="chip must">Crew favourite</span> ':'')+'<div class="small muted">Out '+esc(q.out||'time not set')+' · Back '+esc(q.back||'time not set')+' · '+esc(q.stops||'')+(q.bag?' · '+esc(q.bag):'')+'</div>'+(q.note?'<div class="small">'+esc(q.note)+'</div>':'')+'<div class="small muted">Added by '+esc((MBY[q.by]||{s:'someone'}).s)+(link?' · <a href="'+esc(link)+'" target="_blank" rel="noopener">link</a>':'')+' · <button class="linkbtn" data-act="del-quote" data-id="'+esc(q.id)+'">remove</button></div></div>'+
-  '<div style="text-align:right"><div class="amt">'+rm(q.price)+'</div><button class="btn sm '+(ME&&v.includes(ME)?'':'ghost')+'" data-act="vote" data-id="'+esc(q.id)+'">'+(ME&&v.includes(ME)?'Voted ':'Vote ')+v.length+'</button></div></div>'}).join(''):'<div class="empty">No fares yet for this route. Be the first to add one.</div>')+
- '<h4 style="margin:18px 0 8px">Add a fare</h4>'+
+ '<div class="stub"><div class="tlabel">Typical fare</div><b class="num" style="font-family:var(--f-display);font-size:20px">'+esc(r.range)+'</b><div class="tlabel" style="margin-top:6px">Routing</div><b>'+esc(r.stops)+'</b><div class="tlabel" style="margin-top:6px">Fares logged</div><b>'+qs.length+'</b></div></div>'+
+ '<div class="card"><h3>Fare board for '+code+' to CGK</h3><p class="muted small" style="margin-bottom:10px">Fares Yasykur has found, cheapest first.</p>'+
+ (qs.length?qs.map(q=>{const link=safeUrl(q.link);return '<div class="ledger-row" style="grid-template-columns:1fr auto"><div><b>'+esc(q.airline)+'</b> '+(q.id===cheapest?'<span class="chip ok">Cheapest</span> ':'')+(q.picked?'<span class="chip must">Chosen</span> ':'')+'<div class="small muted">Out '+esc(q.out||'time not set')+' · Back '+esc(q.back||'time not set')+' · '+esc(q.stops||'')+(q.bag?' · '+esc(q.bag):'')+'</div>'+(q.note?'<div class="small">'+esc(q.note)+'</div>':'')+'<div class="small muted">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">Open fare link</a>':'')+'<span class="adm"> · <button class="linkbtn" data-act="del-quote" data-id="'+esc(q.id)+'">remove</button></span></div></div>'+
+  '<div style="text-align:right"><div class="amt">'+rm(q.price)+'</div><button class="btn sm adm '+(q.picked?'':'ghost')+'" data-act="pick" data-id="'+esc(q.id)+'">'+(q.picked?'Chosen':'Choose this')+'</button></div></div>'}).join(''):'<div class="empty">No fares posted for this route yet. Yasykur will add them here.</div>')+
+ '<div class="adm"><h4 style="margin:18px 0 8px">Add a fare</h4>'+
  '<form class="f" data-form="quote"><input type="hidden" id="q-route" value="'+code+'">'+
- '<label class="l" for="q-who">Who found it<select id="q-who" required>'+meOpts+'</select></label>'+
- '<label class="l" for="q-air">Airline<input type="text" id="q-air" required placeholder="AirAsia, Batik Air, MAS"></label>'+
+  '<label class="l" for="q-air">Airline<input type="text" id="q-air" required placeholder="AirAsia, Batik Air, MAS"></label>'+
  '<label class="l" for="q-price">Price per person, return (RM)<input type="number" id="q-price" required min="1" step="1"></label>'+
  '<label class="l" for="q-out">6 Jun depart, land<input type="text" id="q-out" placeholder="07:10 to 08:15"></label>'+
  '<label class="l" for="q-back">13 Jun depart, land<input type="text" id="q-back" placeholder="09:30 to 12:40"></label>'+
@@ -526,25 +520,15 @@ VIEWS.flights=()=>{
  '<label class="l" for="q-bag">Baggage<input type="text" id="q-bag" placeholder="20 kg included"></label>'+
  '<label class="l" for="q-link">Link (https)<input type="url" id="q-link" placeholder="https://"></label>'+
  '<label class="l wide" for="q-note">Note<input type="text" id="q-note" placeholder="Needs payment by Friday, cheaper midweek, etc."></label>'+
- '<div class="wide"><button class="btn" type="submit">Add this fare</button></div></form></div>'+
- '<div class="grid g2">'+
- '<div class="card"><h3>Your flight preferences</h3><p class="muted small" style="margin-bottom:10px">Takes 30 seconds. Answers feed the table below.</p>'+
- '<form class="f" data-form="survey"><label class="l wide" for="sv-who">Name<select id="sv-who" required>'+meOpts+'</select></label>'+
- '<label class="l" for="sv-arr">Best landing time on 6 Jun<select id="sv-arr"><option>Morning, before 12:00</option><option>Afternoon, 12:00 to 17:00</option><option>Evening, after 17:00</option><option>Any time</option></select></label>'+
- '<label class="l" for="sv-ret">Best flight home on 13 Jun<select id="sv-ret"><option>Morning</option><option>Afternoon</option><option>Evening</option><option>Any time</option></select></label>'+
- '<label class="l" for="sv-bag">Luggage<select id="sv-bag"><option>Cabin bag only</option><option>20 kg checked</option><option>30 kg checked</option></select></label>'+
- '<label class="l" for="sv-budget">Max return fare (RM)<input type="number" id="sv-budget" min="0" step="10"></label>'+
- '<label class="l wide" for="sv-flex">Can you shift by one day?<select id="sv-flex"><option>No, dates fixed</option><option>Yes, plus or minus 1 day</option></select></label>'+
- '<div class="wide"><button class="btn" type="submit">Save my answers</button></div></form></div>'+
- '<div class="card"><h3>Update my booking</h3><p class="muted small" style="margin-bottom:10px">Landing time is Jakarta time (WIB), 1 hour behind Malaysia.</p>'+
+ '<div class="wide"><button class="btn" type="submit">Add this fare</button></div></form></div></div>'+
+ '<div class="card adm"><h3>Booking status</h3><p class="muted small" style="margin-bottom:10px">Landing time is Jakarta time (WIB), 1 hour behind Malaysia.</p>'+
  '<form class="f" data-form="booking"><label class="l wide" for="bk-who">Name<select id="bk-who" required>'+meOpts+'</select></label>'+
  '<label class="l" for="bk-status">Status<select id="bk-status"><option value="not">Not yet</option><option value="watch">Watching fares</option><option value="booked">Booked</option></select></label>'+
  '<label class="l" for="bk-land">Landing at CGK on 6 Jun<input type="time" id="bk-land"></label>'+
  '<label class="l" for="bk-back">Home flight leaves CGK 13 Jun<input type="time" id="bk-back"></label>'+
- '<div class="wide"><button class="btn" type="submit">Save booking status</button></div></form></div></div>'+
+ '<div class="wide"><button class="btn" type="submit">Save booking status</button></div></form></div>'+
  '<div class="card"><h3>Arrival planner</h3><p class="muted small" style="margin-bottom:10px">Everyone meets in one place before the hotel transfer.</p>'+planner+'</div>'+
- '<div class="card"><h3>Survey results</h3><div class="tw" style="margin-top:8px"><table><thead><tr><th>Name</th><th>From</th><th>Landing</th><th>Luggage</th><th class="r">Max fare</th><th>Status</th><th>Lands</th></tr></thead><tbody>'+survRows+'</tbody></table></div>'+
- '<p class="small muted" style="margin-top:8px">Average budget: KUL '+avg('KUL')+' · KCH '+avg('KCH')+' · BKI '+avg('BKI')+'</p></div>'+
+ '<div class="card"><h3>Flight status</h3><div class="tw" style="margin-top:8px"><table><thead><tr><th>Name</th><th>From</th><th>Status</th><th>Lands CGK 6 Jun</th><th>Leaves CGK 13 Jun</th></tr></thead><tbody>'+survRows+'</tbody></table></div></div>'+
  '<div class="note"><b>Smart idea:</b> if Kuching and Kota Kinabalu both connect through KUL, aim for the same KUL to CGK flight as Adlin. Seven people land together and share one airport transfer.</div></div>';
 };
 
@@ -606,8 +590,8 @@ VIEWS.money=()=>{
   return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(x)+'</b><span class="mono small">'+rm(sp)+' spent of '+rm(pl)+' planned</span></div><div class="bar'+(sp>pl?' red':'')+'" style="margin-top:5px"><i style="width:'+w+'%"></i></div></div>'}).join('');
  let list=S.ledger.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts||0)-(a.ts||0));
  if(UI.filter!=='all')list=list.filter(e=>e.type===UI.filter);
- const rows=list.length?list.map(e=>'<div class="ledger-row"><span class="dot '+(e.type==='in'?'':'out')+'"></span><div><b>'+(e.type==='in'?esc((MBY[e.who]||{s:'Group'}).s)+' paid in':esc(e.note||e.cat))+'</b><div class="small muted">'+esc(e.date)+' · '+esc(e.cat||'Contribution')+(e.type==='out'?' · '+(e.src==='own'?'paid personally':'from the fund'):'')+(e.type==='in'&&e.note?' · '+esc(e.note):'')+(e.cur==='IDR'?' · '+rp(e.amount):'')+' · <button class="linkbtn" data-act="del-ledger" data-id="'+esc(e.id)+'">remove</button></div></div><div class="amt '+e.type+'">'+(e.type==='in'?'+':'-')+rm(e.myr)+'</div></div>').join(''):'<div class="empty">Nothing recorded yet. Add the first contribution above.</div>';
- return '<div class="stack">'+sectionHead('Expenses tracker','What we collected, what we spent, what is next','Record every contribution and every payment. Everyone sees the same numbers.')+
+ const rows=list.length?list.map(e=>'<div class="ledger-row"><span class="dot '+(e.type==='in'?'':'out')+'"></span><div><b>'+(e.type==='in'?esc((MBY[e.who]||{s:'Group'}).s)+' paid in':esc(e.note||e.cat))+'</b><div class="small muted">'+esc(e.date)+' · '+esc(e.cat||'Contribution')+(e.type==='out'?' · '+(e.src==='own'?'paid personally':'from the fund'):'')+(e.type==='in'&&e.note?' · '+esc(e.note):'')+(e.cur==='IDR'?' · '+rp(e.amount):'')+' · <span class="adm"><button class="linkbtn" data-act="del-ledger" data-id="'+esc(e.id)+'">remove</button></span></div></div><div class="amt '+e.type+'">'+(e.type==='in'?'+':'-')+rm(e.myr)+'</div></div>').join(''):'<div class="empty">Nothing recorded yet. Add the first contribution above.</div>';
+ return '<div class="stack">'+sectionHead('Expenses tracker','What we collected, what we spent, what is next','Yasykur records every contribution and payment here. Everyone sees the same numbers.')+
  '<div class="grid g4">'+
  '<div class="card stat t"><b>'+rm(mo.inn)+'</b><span>Collected so far ('+Math.round(pct)+'% of '+rm(k.pot)+')</span></div>'+
  '<div class="card stat k"><b>'+rm(mo.out)+'</b><span>Spent so far, '+rm(mo.fund)+' from the fund</span></div>'+
@@ -618,7 +602,7 @@ VIEWS.money=()=>{
  '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;align-items:center"><label class="l" for="m-dead" style="max-width:190px">Collect everything by<input type="date" id="m-dead" data-cfg="deadline" value="'+esc(c.deadline)+'"></label>'+
  '<label style="display:flex;gap:8px;align-items:center;font-size:14px" for="m-pool"><input type="checkbox" id="m-pool" data-cfg="pool"'+(c.pool?' checked':'')+'> Pool flights into the group fund</label></div></div>'+
  '<div class="card"><h3>Who has paid</h3><p class="muted small">Targets use the land cost'+(c.pool?' plus each person’s own flight':'')+'. Monthly figures count down to the deadline.</p>'+crew+'</div>'+
- '<div class="grid g2"><div class="card"><h3>Record a contribution</h3><form class="f" data-form="pay" style="margin-top:8px"><label class="l" for="p-who">From<select id="p-who" required>'+meOpts+'</select></label><label class="l" for="p-amt">Amount<input type="number" id="p-amt" required min="0.01" step="0.01"></label><label class="l" for="p-cur">Currency<select id="p-cur"><option>MYR</option><option>IDR</option></select></label><label class="l" for="p-date">Date<input type="date" id="p-date" value="'+today()+'"></label><label class="l wide" for="p-note">Note<input type="text" id="p-note" placeholder="Bank transfer, cash, instalment 2"></label><div class="wide"><button class="btn" type="submit">Add contribution</button></div></form></div>'+
+ '<div class="grid g2 adm"><div class="card"><h3>Record a contribution</h3><form class="f" data-form="pay" style="margin-top:8px"><label class="l" for="p-who">From<select id="p-who" required>'+meOpts+'</select></label><label class="l" for="p-amt">Amount<input type="number" id="p-amt" required min="0.01" step="0.01"></label><label class="l" for="p-cur">Currency<select id="p-cur"><option>MYR</option><option>IDR</option></select></label><label class="l" for="p-date">Date<input type="date" id="p-date" value="'+today()+'"></label><label class="l wide" for="p-note">Note<input type="text" id="p-note" placeholder="Bank transfer, cash, instalment 2"></label><div class="wide"><button class="btn" type="submit">Add contribution</button></div></form></div>'+
  '<div class="card"><h3>Record an expense</h3><form class="f" data-form="exp" style="margin-top:8px"><label class="l wide" for="x-note">What was it<input type="text" id="x-note" required placeholder="Whoosh tickets for 7"></label><label class="l" for="x-cat">Category<select id="x-cat">'+CATS.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label class="l" for="x-amt">Amount<input type="number" id="x-amt" required min="0.01" step="0.01"></label><label class="l" for="x-cur">Currency<select id="x-cur"><option>MYR</option><option>IDR</option></select></label><label class="l" for="x-src">Paid from<select id="x-src"><option value="fund">The group fund</option><option value="own">Personally (not the fund)</option></select></label><label class="l" for="x-date">Date<input type="date" id="x-date" value="'+today()+'"></label><div class="wide"><button class="btn" type="submit">Add expense</button></div></form></div></div>'+
  '<div class="card"><h3>Spent against plan</h3>'+catRows+'</div>'+
  '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">Ledger</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg-ctl" role="group" aria-label="Filter">'+['all','in','out'].map(f=>'<button data-act="filter" data-f="'+f+'" aria-pressed="'+(UI.filter===f)+'">'+(f==='all'?'All':f==='in'?'Money in':'Money out')+'</button>').join('')+'</div><button class="btn sm ind" data-act="copy-money">Copy summary for the group chat</button></div></div><div style="margin-top:8px">'+rows+'</div></div></div>';
@@ -626,10 +610,10 @@ VIEWS.money=()=>{
 
 VIEWS.crew=()=>{
  const mo=money();
- return '<div class="stack">'+sectionHead('The crew','Seven travellers, three airports','Status updates as people fill the survey, book flights and pay in.')+
+ return '<div class="stack">'+sectionHead('The crew','Seven travellers, three airports','Flight status and payments, kept up to date by Yasykur.')+
  '<div class="grid g3">'+MEMBERS.map(m=>{const c=S.crew[m.id]||{},t=mo.k.target(m),p=mo.paid[m.id]||0;
   return '<div class="card"><div class="person">'+av(m.id)+'<div><b>'+esc(m.s)+'</b><div class="small muted">'+esc(m.n)+'</div></div></div>'+
-  '<div class="chips" style="margin:12px 0 8px"><span class="chip">'+m.from+' to CGK</span><span class="chip '+(c.sv?'ok':'warn')+'">'+(c.sv?'Survey done':'Survey pending')+'</span><span class="chip '+(c.bk&&c.bk.status==='booked'?'ok':'warn')+'">'+(c.bk&&c.bk.status==='booked'?'Flight booked':'Flight open')+'</span></div>'+
+  '<div class="chips" style="margin:12px 0 8px"><span class="chip">'+m.from+' to CGK</span><span class="chip '+(c.bk&&c.bk.status==='booked'?'ok':'warn')+'">'+(c.bk&&c.bk.status==='booked'?'Flight booked':'Flight open')+'</span></div>'+
   '<div class="bar"><i style="width:'+(t?Math.min(100,p/t*100):0)+'%"></i></div><div class="small muted" style="margin-top:4px">Paid '+rm(p)+' of '+rm(t)+'</div>'+(c.bk&&c.bk.land?'<div class="small" style="margin-top:6px">Lands at CGK <b class="mono">'+esc(c.bk.land)+' WIB</b></div>':'')+'</div>'}).join('')+'</div></div>';
 };
 
@@ -652,6 +636,8 @@ function render(){
  const v=cur(),y=window.scrollY;
  $('#tabs').innerHTML=TABS.map(t=>'<a href="#'+t[0]+'"'+(t[0]===v?' aria-current="page"':'')+'>'+t[1]+'</a>').join('');
  $('#view').innerHTML=VIEWS[v]();
+ if(!ADMIN)$('#view').querySelectorAll('.adm').forEach(e=>e.remove());
+ $('#view').querySelectorAll('[data-cfg],[data-act=toggle-done]').forEach(e=>{if(!ADMIN)e.disabled=true});
  window.scrollTo(0,y);
  tick();
 }
@@ -667,16 +653,17 @@ function saveCfg(){persist();if(DB)enqueue('cfg',()=>DB.doc('cfg/main').set(S.cf
 function saveCrew(id){persist();if(DB)enqueue('crew'+id,()=>DB.doc('crew/'+id).set(S.crew[id]))}
 function addDoc(coll,obj){const id=uid();obj.id=id;S[coll].push(obj);persist();if(DB)enqueue(coll+id,()=>DB.collection(coll).doc(id).set(obj));rerender()}
 function delDoc(coll,id){S[coll]=S[coll].filter(x=>x.id!==id);persist();if(DB)enqueue(coll+id,()=>DB.collection(coll).doc(id).delete());rerender()}
-function needMe(v){if(!v){toast('Choose your name first.');return false}return true}
+function needMe(v){if(!ADMIN){toast('View only. Yasykur manages this page.');return false}if(!v){toast('Choose a name first.');return false}return true}
+function needAdmin(){if(!ADMIN){toast('View only. Yasykur manages this page.');return false}return true}
 const ACT={
  'goto-day':el=>{location.hash='#itinerary';setTimeout(()=>{const d=document.getElementById('day-'+el.dataset.day);if(d)d.scrollIntoView()},80)},
  'scroll-day':(el,e)=>{e.preventDefault();const d=document.getElementById('day-'+el.dataset.day);if(d)d.scrollIntoView()},
  'route':el=>{UI.route=el.dataset.r;render()},
  'filter':el=>{UI.filter=el.dataset.f;render()},
- 'del-ledger':el=>delDoc('ledger',el.dataset.id),
- 'del-quote':el=>delDoc('quotes',el.dataset.id),
- 'vote':el=>{if(!needMe(ME))return;const q=S.quotes.find(x=>x.id===el.dataset.id);if(!q)return;const v=(q.votes||[]).slice();const i=v.indexOf(ME);if(i>=0)v.splice(i,1);else v.push(ME);q.votes=v;persist();if(DB)enqueue('quotes'+q.id,()=>DB.collection('quotes').doc(q.id).set(q));rerender()},
- 'toggle-done':el=>{S.cfg.done[el.dataset.k]=el.checked;saveCfg();render()},
+ 'del-ledger':el=>{if(needAdmin())delDoc('ledger',el.dataset.id)},
+ 'del-quote':el=>{if(needAdmin())delDoc('quotes',el.dataset.id)},
+ 'pick':el=>{if(!needAdmin())return;const q=S.quotes.find(x=>x.id===el.dataset.id);if(!q)return;q.picked=!q.picked;persist();if(DB)enqueue('quotes'+q.id,()=>DB.collection('quotes').doc(q.id).set(q));rerender()},
+ 'toggle-done':el=>{if(!needAdmin()){el.checked=!el.checked;return}S.cfg.done[el.dataset.k]=el.checked;saveCfg();render()},
  'toggle-pack':el=>{UI.pack[el.dataset.i]=el.checked;lsSet('jbj-pack',UI.pack);render()},
  'copy-money':()=>{const m=money();const t='Trip fund update\nCollected: '+rm(m.inn)+' of '+rm(m.k.pot)+'\nSpent: '+rm(m.out)+'\nCash in fund: '+rm(m.cash)+'\nStill to collect: '+rm(Math.max(0,m.k.pot-m.inn))+'\nStill to spend: '+rm(Math.max(0,m.k.grand-m.out))+'\n\n'+MEMBERS.map(x=>x.s+': '+rm(m.paid[x.id]||0)+' / '+rm(m.k.target(x))).join('\n');copyText(t)},
  'copy-itin':()=>copyText('Jakarta, Bandung, Jogja 6 to 13 Jun 2027\n\n'+DAYS.map(d=>'Day '+d.n+' '+d.date+' - '+d.title+'\n'+d.slots.map(s=>'  '+s.t+'  '+s.h).join('\n')).join('\n\n'))
@@ -686,36 +673,37 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 document.addEventListener('change',e=>{
  const el=e.target;
  if(el.dataset&&el.dataset.act&&el.type==='checkbox'){ACT[el.dataset.act](el,e);return}
- if(el.dataset&&el.dataset.cfg){let v=el.type==='checkbox'?el.checked:(el.type==='number'?(parseFloat(el.value)||0):el.value);setPath(S.cfg,el.dataset.cfg,v);saveCfg();render()}
- if(el.id==='me'){ME=el.value;lsSet('jbj-me',ME);render()}
+ if(el.dataset&&el.dataset.cfg){if(!needAdmin())return;let v=el.type==='checkbox'?el.checked:(el.type==='number'?(parseFloat(el.value)||0):el.value);setPath(S.cfg,el.dataset.cfg,v);saveCfg();render()}
 });
 const FORMS={
- quote:()=>{const who=$('#q-who').value;if(!needMe(who))return;const link=$('#q-link').value.trim();
-  addDoc('quotes',{route:$('#q-route').value,airline:$('#q-air').value.trim(),price:+$('#q-price').value,out:$('#q-out').value.trim(),back:$('#q-back').value.trim(),stops:$('#q-stops').value,bag:$('#q-bag').value.trim(),link:safeUrl(link),note:$('#q-note').value.trim(),by:who,votes:[],ts:Date.now()});toast('Fare added.')},
- survey:()=>{const w=$('#sv-who').value;if(!needMe(w))return;S.crew[w]=Object.assign({},S.crew[w],{sv:{arr:$('#sv-arr').value,ret:$('#sv-ret').value,bag:$('#sv-bag').value,budget:+$('#sv-budget').value||0,flex:$('#sv-flex').value}});saveCrew(w);rerender();toast('Saved. Thanks '+MBY[w].s+'.')},
+ quote:()=>{if(!needAdmin())return;const who='';const link=$('#q-link').value.trim();
+  addDoc('quotes',{route:$('#q-route').value,airline:$('#q-air').value.trim(),price:+$('#q-price').value,out:$('#q-out').value.trim(),back:$('#q-back').value.trim(),stops:$('#q-stops').value,bag:$('#q-bag').value.trim(),link:safeUrl(link),note:$('#q-note').value.trim(),by:who,picked:false,ts:Date.now()});toast('Fare added.')},
  booking:()=>{const w=$('#bk-who').value;if(!needMe(w))return;S.crew[w]=Object.assign({},S.crew[w],{bk:{status:$('#bk-status').value,land:$('#bk-land').value,back:$('#bk-back').value}});saveCrew(w);rerender();toast('Booking status saved.')},
  pay:()=>{const w=$('#p-who').value;if(!needMe(w))return;const a=+$('#p-amt').value,cur=$('#p-cur').value;
   addDoc('ledger',{type:'in',who:w,amount:a,cur,myr:cur==='IDR'?a/S.cfg.rate:a,cat:'Contribution',note:$('#p-note').value.trim(),date:$('#p-date').value||today(),ts:Date.now(),by:ME});toast('Contribution recorded.')},
- exp:()=>{const a=+$('#x-amt').value,cur=$('#x-cur').value;
+ exp:()=>{if(!needAdmin())return;const a=+$('#x-amt').value,cur=$('#x-cur').value;
   addDoc('ledger',{type:'out',amount:a,cur,myr:cur==='IDR'?a/S.cfg.rate:a,cat:$('#x-cat').value,note:$('#x-note').value.trim(),src:$('#x-src').value,date:$('#x-date').value||today(),ts:Date.now(),by:ME});toast('Expense recorded.')}
 };
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();FORMS[f.dataset.form]()});
 
 /* ================= STORE ================= */
-function meSelect(){$('#me').innerHTML='<option value="">Choose name</option>'+MEMBERS.map(m=>'<option value="'+m.id+'"'+(m.id===ME?' selected':'')+'>'+esc(m.s)+'</option>').join('')}
-function setSync(on){const s=$('#sync');s.className='sync'+(on?' on':'');s.querySelector('span').textContent=on?'Shared with the group':'This device only'}
+function setSync(on){const s=$('#sync');s.className='sync'+(on?' on':'');s.querySelector('span').textContent=ADMIN?(on?'Admin':'Admin, this device only'):'View only'}
 async function initStore(){
  let db=null;
  try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
  if(!db)return;
- DB=db;setSync(true);
+ DB=db;
+ try{const u=await window.claude.use('user');ADMIN=!!(u&&u.isOwner&&await u.isOwner())}catch(e){ADMIN=false}
+ setSync(true);render();
  const err=e=>{if(e&&e.code==='revoked')setSync(false)};
  db.collection('ledger').onSnapshot(s=>{S.ledger=s.docs.map(d=>Object.assign({id:d.id},d.data()));rerender()},err);
  db.collection('quotes').onSnapshot(s=>{S.quotes=s.docs.map(d=>Object.assign({id:d.id},d.data()));rerender()},err);
  db.collection('crew').onSnapshot(s=>{const o={};s.docs.forEach(d=>{o[d.id]=d.data()});S.crew=o;rerender()},err);
  db.doc('cfg/main').onSnapshot(s=>{if(s.exists){S.cfg=mergeCfg(s.data());rerender()}},err);
 }
-meSelect();render();setSync(false);initStore();
+render();setSync(false);initStore();
+/* local preview (file or no storage): allow editing only with ?admin */
+if(!(window.claude&&window.claude.use)&&/admin/.test(location.search)){ADMIN=true;setSync(false);render()}
 </script>
 </body>
 </html>
